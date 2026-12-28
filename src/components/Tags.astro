@@ -1,0 +1,13 @@
+---
+import { tagName } from '../data/topics.js';
+const { tags } = Astro.props;
+---
+
+<ul class="stack tags" aria-label="Tags">{tags.map((t) => <li><a href={`/writing/tag/${t}/`}>{tagName(t)}</a></li>)}</ul>
+
+<style>
+  .tags { margin-top: 0.9rem; }
+  li { padding: 0; }
+  a { display: block; padding: 0.15rem 0.6rem; border-radius: 5px; text-decoration: none; }
+  a:hover { color: var(--ink); background: var(--edge); }
+</style>

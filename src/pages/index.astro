@@ -11,6 +11,7 @@ import Heatmap from '../components/instruments/Heatmap.astro';
 import { getWriting } from '../lib/writing.js';
 import { me, links, work, leadership, experience } from '../data/profile.js';
 
+const posts = await getWriting();
 const years = Math.floor((Date.now() - Date.parse(me.careerStart)) / (365.25 * 24 * 3600 * 1000));
 const instruments = { autoscaling: Autoscale, perfservice: Fleet, 'perf-sentry': Bisect, quantization: Encodings, sizing: Packing, featurebench: Heatmap };
 ---
@@ -90,7 +91,8 @@ const instruments = { autoscaling: Autoscale, perfservice: Fleet, 'perf-sentry':
 
   <section id="writing" class="wrap">
     <h2 class="section-title">Writing</h2>
-    <div class="focus-list"><WritingList items={await getWriting()} /></div>
+    <div class="focus-list"><WritingList items={posts.slice(0, 5)} /></div>
+    {posts.length > 5 && <p><a href="/writing/">All {posts.length} posts</a></p>}
   </section>
 </Base>
 

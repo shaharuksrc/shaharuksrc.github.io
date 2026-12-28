@@ -1,0 +1,17 @@
+---
+import WritingIndex from '../../../components/WritingIndex.astro';
+import { getWriting } from '../../../lib/writing.js';
+import { categories } from '../../../data/topics.js';
+
+export async function getStaticPaths() {
+  const all = await getWriting();
+  return Object.keys(categories)
+    .map((category) => ({ params: { category }, props: { items: all.filter((w) => w.category === category) } }))
+    .filter((p) => p.props.items.length > 0);
+}
+
+const { category } = Astro.params;
+const { name, summary } = categories[category];
+---
+
+<WritingIndex title={name} summary={summary} category={category} items={Astro.props.items} />

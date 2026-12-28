@@ -3,14 +3,19 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { getPosts, getWriting, formatDate } from '../../lib/writing.js';
 import { work } from '../../data/profile.js';
+import { categories } from '../../data/topics.js';
+import Tags from '../../components/Tags.astro';
 
 export async function getStaticPaths() {
   return (await getPosts()).map((post) => ({ params: { id: post.id }, props: { post } }));
 }
 
 const { post } = Astro.props;
-const { title, summary, date, tags, draft } = post.data;
-const { Content } = await render(post);
+const { title, summary, date, category, tags, draft } = post.data;
+const { Content, headings } = await render(post);
+const sections = headings.filter((h) => h.depth === 2);
+const prose = post.body.replace(/```[\s\S]*?```/g, '').split(/^## References$/m)[0];
+const minutes = Math.max(1, Math.round(prose.split(/\s+/).length / 220));
 
 // Related reading is whatever shares the most tags.
 const candidates = [
@@ -29,7 +34,14 @@ const related = candidates
     <h1>{title}</h1>
     <aside>
       <p><time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time></p>
+      <p><a href={`/writing/category/${category}/`}>{categories[category].name}</a>, {minutes} min read</p>
       {draft && <p class="draft">Draft, not published</p>}
+      {sections.length > 2 && (
+        <nav aria-label="On this page">
+          <p>On this page</p>
+          <ul>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+        </nav>
+      )}
       {related.length > 0 && (
         <nav aria-label="Related">
           <p>Related</p>
@@ -37,7 +49,7 @@ const related = candidates
         </nav>
       )}
     </aside>
-    <div class="prose"><Content /></div>
+    <div class="prose"><Content /><footer><Tags tags={tags} /></footer></div>
   </article>
 </Base>
 
@@ -47,6 +59,8 @@ const related = candidates
   aside { align-self: start; position: sticky; top: 5rem; padding: 2.25rem 0; color: var(--muted); font-size: 0.9375rem; }
   aside p { margin: 0; }
   .draft { color: var(--ink); }
+  .prose footer { padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .prose :global(#references ~ ol) { font-size: 0.9375rem; overflow-wrap: anywhere; }
   aside nav { margin-top: 1.75rem; }
   ul { margin: 0.35rem 0 0; padding: 0; list-style: none; }
   li { margin-top: 0.35rem; }
@@ -56,6 +70,7 @@ const related = candidates
   .prose :global(h2) { padding: 0; margin: 3rem 0 0.9rem; font-size: 1.625rem; color: var(--ink); letter-spacing: -0.02em; }
   .prose :global(strong), .prose :global(a) { color: var(--ink); }
   .prose :global(li + li) { margin-top: 0.5rem; }
+  .prose footer :global(li) { margin: 0; }
   .prose :global(table) { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
   .prose :global(th), .prose :global(td) { padding: 0.6rem 1rem 0.6rem 0; text-align: left; border-bottom: 1px solid var(--line); }
   .prose :global(th) { color: var(--muted); font-weight: 500; }

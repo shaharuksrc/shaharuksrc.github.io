@@ -1,0 +1,14 @@
+---
+import WritingIndex from '../../../components/WritingIndex.astro';
+import { getWriting } from '../../../lib/writing.js';
+import { tagName } from '../../../data/topics.js';
+
+export async function getStaticPaths() {
+  const all = await getWriting();
+  return [...new Set(all.flatMap((w) => w.tags))].map((tag) => ({ params: { tag }, props: { items: all.filter((w) => w.tags.includes(tag)) } }));
+}
+
+const name = tagName(Astro.params.tag);
+---
+
+<WritingIndex title={name} summary={`Everything tagged ${name}.`} items={Astro.props.items} />

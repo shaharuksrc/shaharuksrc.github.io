@@ -1,15 +1,27 @@
 ---
+import Tags from './Tags.astro';
 import { formatDate } from '../lib/writing.js';
+import { categories } from '../data/topics.js';
 const { items, heading: Heading = 'h3' } = Astro.props;
 ---
 
 {items.map((w) => (
   <div class="row">
-    <time datetime={w.date.toISOString().slice(0, 10)}>{formatDate(w.date)}</time>
+    <div class="when">
+      <time datetime={w.date.toISOString().slice(0, 10)}>{formatDate(w.date)}</time>
+      <a href={`/writing/category/${w.category}/`}>{categories[w.category].name}</a>
+    </div>
     <div>
       <Heading class="title"><a href={w.href}>{w.title}</a></Heading>
       <p>{w.summary}</p>
       {(w.where || w.draft) && <p class="note">{w.draft ? 'Draft, not published' : w.where}</p>}
+      <Tags tags={w.tags} />
     </div>
   </div>
 ))}
+
+<style>
+  .when { display: flex; flex-direction: column; align-items: flex-start; }
+  .when a { color: var(--soft); font-size: 0.9375rem; }
+  @media (max-width: 700px) { .when { flex-direction: row; gap: 1rem; align-items: baseline; } }
+</style>

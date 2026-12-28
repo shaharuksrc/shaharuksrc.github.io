@@ -1,18 +1,6 @@
 ---
-import Base from '../../layouts/Base.astro';
-import WritingList from '../../components/WritingList.astro';
+import WritingIndex from '../../components/WritingIndex.astro';
 import { getWriting } from '../../lib/writing.js';
 ---
 
-<Base title="Writing, Shaharuk Shaikh" description="Notes on database performance, benchmarking and vector search.">
-  <div class="wrap">
-  <h1>Writing</h1>
-  <p class="lede">Notes on database performance, benchmarking and vector search. <a href="/rss.xml">RSS</a></p>
-  <WritingList items={await getWriting()} heading="h2" />
-  </div>
-</Base>
-
-<style>
-  h1 { padding-top: clamp(3.5rem, 8vw, 7rem); font-size: clamp(2.75rem, 7vw, 5.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.05em; }
-  .lede { margin: 0; padding: 1.25rem 0 clamp(2.5rem, 5vw, 4rem); color: var(--soft); font-size: 1.125rem; }
-</style>
+<WritingIndex title="Writing" summary="Notes on AI engineering, databases and performance." items={await getWriting()} />

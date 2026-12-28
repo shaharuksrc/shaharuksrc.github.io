@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content';
 import { writing as external } from '../data/profile.js';
 
 const showDrafts = import.meta.env.DEV;
-const month = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const month = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export const formatDate = (date) => month.format(date);
 

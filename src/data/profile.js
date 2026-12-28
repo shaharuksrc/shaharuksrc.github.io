@@ -109,7 +109,7 @@ export const work = [
     links: [
       { label: 'Merged PRs', href: 'https://github.com/yugabyte/benchbase/pulls?q=is%3Apr+author%3Ashaharuksrc+is%3Amerged' },
     ],
-    tags: ['performance', 'databases', 'benchbase', 'testing'],
+    tags: ['performance', 'databases', 'benchmarking', 'testing'],
   },
 ];
 
@@ -142,7 +142,8 @@ export const writing = [
     date: '2024-08-05',
     summary: 'How YugabyteDB is tested for performance and scale, from daily TPC-C runs to a 100,000-warehouse test.',
     href: 'https://www.yugabyte.com/blog/testing-distributed-postgresql/',
-    tags: ['performance', 'databases'],
+    category: 'performance',
+    tags: ['benchmarking', 'postgresql', 'testing'],
   },
 ];
 

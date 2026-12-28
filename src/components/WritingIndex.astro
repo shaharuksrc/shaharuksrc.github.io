@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import WritingList from './WritingList.astro';
+import { getWriting } from '../lib/writing.js';
+import { categories } from '../data/topics.js';
+
+const { title, summary, items, category } = Astro.props;
+const all = await getWriting();
+const links = [
+  { name: 'All', href: '/writing/', count: all.length, current: title === 'Writing' },
+  ...Object.entries(categories)
+    .map(([id, c]) => ({ name: c.name, href: `/writing/category/${id}/`, count: all.filter((w) => w.category === id).length, current: id === category }))
+    .filter((l) => l.count > 0),
+];
+---
+
+<Base title={title === 'Writing' ? 'Writing, Shaharuk Shaikh' : `${title}, writing by Shaharuk Shaikh`} description={summary}>
+  <div class="wrap">
+    <h1>{title}</h1>
+    <p class="lede">{summary} <a href="/rss.xml">RSS</a></p>
+    <nav aria-label="Categories">
+      {links.map((l) => <a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.name} <span>{l.count}</span></a>)}
+    </nav>
+    <WritingList items={items} heading="h2" />
+  </div>
+</Base>
+
+<style>
+  h1 { padding-top: clamp(3.5rem, 8vw, 7rem); font-size: clamp(2.75rem, 7vw, 5.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.05em; }
+  .lede { margin: 0; padding: 1.25rem 0 0; max-width: 44rem; color: var(--soft); font-size: 1.125rem; }
+  nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; padding: 2rem 0 clamp(1.5rem, 3vw, 2.5rem); }
+  nav a { padding-block: 0.25rem; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+  nav a:hover, nav a[aria-current] { color: var(--ink); }
+  nav a[aria-current] { border-color: var(--heat); }
+  nav span { color: var(--muted); font-size: 0.8125rem; }
+</style>
