@@ -1,0 +1,304 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>What happens when you call an LLM: tokens, context and temperature, Shaharuk Shaikh</title><meta name="description" content="A language model scores every possible next token, picks one and repeats. A small open model shows each step, and why temperature, on models that still accept it, changes the pick but can't supply a missing fact."><link rel="canonical" href="https://shaharuksrc.github.io/writing/what-happens-when-you-call-an-llm/"><link rel="alternate" type="application/rss+xml" title="Shaharuk Shaikh" href="/rss.xml"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta property="og:image" content="https://shaharuksrc.github.io/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Shaharuk Shaikh, Staff Engineer at Yugabyte, beside a 3D vector index"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="article"><meta property="og:title" content="What happens when you call an LLM: tokens, context and temperature, Shaharuk Shaikh"><meta property="og:description" content="A language model scores every possible next token, picks one and repeats. A small open model shows each step, and why temperature, on models that still accept it, changes the pick but can't supply a missing fact."><meta property="og:url" content="https://shaharuksrc.github.io/writing/what-happens-when-you-call-an-llm/"><script>
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
+    </script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Shaharuk Shaikh","jobTitle":"Staff Engineer","worksFor":{"@type":"Organization","name":"Yugabyte"},"url":"https://shaharuksrc.github.io/","sameAs":["https://github.com/shaharuksrc","https://www.linkedin.com/in/shaharuk-shaikh-126b93116/"]}</script><link rel="stylesheet" href="/_astro/Tags.DzhjjwMO.css"><style>article[data-astro-cid-lyyfm76h]{grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:0 2rem;display:grid}h1[data-astro-cid-lyyfm76h]{letter-spacing:-.04em;border-bottom:1px solid var(--line);grid-column:1/-1;padding:clamp(3rem,7vw,6rem) 0 clamp(2rem,4vw,3.5rem);font-size:clamp(2.4rem,5.6vw,4.5rem);font-weight:600;line-height:1.05}aside[data-astro-cid-lyyfm76h]{color:var(--muted);align-self:start;padding:2.25rem 0;font-size:.9375rem;position:sticky;top:5rem}aside[data-astro-cid-lyyfm76h] p[data-astro-cid-lyyfm76h]{margin:0}.draft[data-astro-cid-lyyfm76h]{color:var(--ink)}.prose[data-astro-cid-lyyfm76h] footer[data-astro-cid-lyyfm76h]{border-top:1px solid var(--line);padding-top:1.5rem}.prose[data-astro-cid-lyyfm76h] #references~ol{overflow-wrap:anywhere;font-size:.9375rem}aside[data-astro-cid-lyyfm76h] nav[data-astro-cid-lyyfm76h]{margin-top:1.75rem}ul[data-astro-cid-lyyfm76h]{margin:.35rem 0 0;padding:0;list-style:none}li[data-astro-cid-lyyfm76h]{margin-top:.35rem}li[data-astro-cid-lyyfm76h] a[data-astro-cid-lyyfm76h]{color:var(--ink)}.prose[data-astro-cid-lyyfm76h]{min-width:0;color:var(--soft);padding:2rem 0 1rem;font-size:1.125rem;line-height:1.7}.prose[data-astro-cid-lyyfm76h]>*{max-width:42rem;margin:0 0 1.35rem}.prose[data-astro-cid-lyyfm76h] h2{color:var(--ink);letter-spacing:-.02em;margin:3rem 0 .9rem;padding:0;font-size:1.625rem}.prose[data-astro-cid-lyyfm76h] strong,.prose[data-astro-cid-lyyfm76h] a{color:var(--ink)}.prose[data-astro-cid-lyyfm76h] li+li{margin-top:.5rem}.prose[data-astro-cid-lyyfm76h] footer[data-astro-cid-lyyfm76h] li{margin:0}.prose[data-astro-cid-lyyfm76h] table{border-collapse:collapse;width:100%;font-size:.9375rem;line-height:1.5}.prose[data-astro-cid-lyyfm76h] th,.prose[data-astro-cid-lyyfm76h] td{text-align:left;border-bottom:1px solid var(--line);padding:.6rem 1rem .6rem 0}.prose[data-astro-cid-lyyfm76h] th{color:var(--muted);font-weight:500}.prose[data-astro-cid-lyyfm76h] td:first-child{color:var(--ink)}.prose[data-astro-cid-lyyfm76h] code{font:.875em/1.6 ui-monospace,SF Mono,Menlo,Consolas,monospace}.prose[data-astro-cid-lyyfm76h] :not(pre)>code{background:var(--raised);color:var(--ink);border-radius:4px;padding:.1em .35em}.prose[data-astro-cid-lyyfm76h] pre{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:1.1rem 1.25rem;overflow-x:auto}.prose[data-astro-cid-lyyfm76h] pre code,.prose[data-astro-cid-lyyfm76h] pre span{color:light-dark(var(--shiki-light),var(--shiki-dark))}@media (width<=1000px){article[data-astro-cid-lyyfm76h]{grid-template-columns:minmax(0,1fr)}aside[data-astro-cid-lyyfm76h]{padding-bottom:0;position:static}aside[data-astro-cid-lyyfm76h] nav[data-astro-cid-lyyfm76h]{display:none}.prose[data-astro-cid-lyyfm76h]{padding-top:1.25rem}}@media (width<=700px){.prose[data-astro-cid-lyyfm76h]{font-size:1.0625rem}.prose[data-astro-cid-lyyfm76h] th,.prose[data-astro-cid-lyyfm76h] td{padding-right:.6rem}}
+</style></head><body data-astro-cid-hkbrpulz><header data-astro-cid-hkbrpulz><div class="wrap bar" data-astro-cid-hkbrpulz><a class="name" href="/" data-astro-cid-hkbrpulz>Shaharuk Shaikh</a><nav aria-label="Main" data-astro-cid-hkbrpulz><a href="/#work" data-astro-cid-hkbrpulz>Work</a><a href="/#leadership" data-astro-cid-hkbrpulz>Leadership</a><a href="/#experience" data-astro-cid-hkbrpulz>Experience</a><a href="/writing/" data-section="writing" aria-current="true" data-astro-cid-hkbrpulz>Writing</a><button type="button" id="theme" aria-label="Switch to light theme" data-astro-cid-hkbrpulz>Light</button><a class="button" href="#contact" data-astro-cid-hkbrpulz>Contact</a></nav></div></header><main data-astro-cid-hkbrpulz><article class="wrap" data-astro-cid-lyyfm76h><h1 data-astro-cid-lyyfm76h>What happens when you call an LLM: tokens, context and temperature</h1><aside data-astro-cid-lyyfm76h><p data-astro-cid-lyyfm76h><time datetime="2026-12-28" data-astro-cid-lyyfm76h>December 28, 2026</time></p><p data-astro-cid-lyyfm76h><a href="/writing/category/ai/" data-astro-cid-lyyfm76h>AI</a>, 9 min read</p><nav aria-label="On this page" data-astro-cid-lyyfm76h><p data-astro-cid-lyyfm76h>On this page</p><ul data-astro-cid-lyyfm76h><li data-astro-cid-lyyfm76h><a href="#key-points" data-astro-cid-lyyfm76h>Key points</a></li><li data-astro-cid-lyyfm76h><a href="#the-assistant-is-one-function" data-astro-cid-lyyfm76h>The assistant is one function</a></li><li data-astro-cid-lyyfm76h><a href="#your-text-becomes-tokens" data-astro-cid-lyyfm76h>Your text becomes tokens</a></li><li data-astro-cid-lyyfm76h><a href="#one-step-scores-every-token" data-astro-cid-lyyfm76h>One step scores every token</a></li><li data-astro-cid-lyyfm76h><a href="#temperature-and-top-p-change-the-pick" data-astro-cid-lyyfm76h>Temperature and top-p change the pick</a></li><li data-astro-cid-lyyfm76h><a href="#on-the-vacuum-question-low-temperature-gave-similar-answers-several-of-them-wrong" data-astro-cid-lyyfm76h>On the VACUUM question, low temperature gave similar answers, several of them wrong</a></li><li data-astro-cid-lyyfm76h><a href="#the-missing-fact-had-to-go-in-the-prompt" data-astro-cid-lyyfm76h>The missing fact had to go in the prompt</a></li><li data-astro-cid-lyyfm76h><a href="#a-second-call-starts-from-nothing" data-astro-cid-lyyfm76h>A second call starts from nothing</a></li><li data-astro-cid-lyyfm76h><a href="#the-same-parts-in-amazon-bedrock" data-astro-cid-lyyfm76h>The same parts in Amazon Bedrock</a></li><li data-astro-cid-lyyfm76h><a href="#what-these-runs-dont-show" data-astro-cid-lyyfm76h>What these runs don’t show</a></li><li data-astro-cid-lyyfm76h><a href="#what-to-check-when-an-answer-is-wrong" data-astro-cid-lyyfm76h>What to check when an answer is wrong</a></li><li data-astro-cid-lyyfm76h><a href="#references" data-astro-cid-lyyfm76h>References</a></li></ul></nav></aside><div class="prose" data-astro-cid-lyyfm76h><p>A language model writes an answer by repeating one step: score every piece of text it knows, pick one, append it, go again. Temperature, on the models that still accept it, controls how random the pick is and nothing else. I asked a small open model for the default of a PostgreSQL 18 setting, and none of 20 sampled answers had it, at low or high temperature. With the fact in the prompt, all 10 low-temperature answers did. So when an answer is wrong, check what the model was sent before you adjust the settings.</p>
+<h2 id="key-points">Key points</h2>
+<ul>
+<li>An answer is built one token at a time. The model I ran produces 49,152 scores for each token it writes.</li>
+<li>Temperature didn’t supply a fact the model lacked. It did affect one the model could produce: PostgreSQL’s default port appeared in 10 of 10 answers at 0.2 and in 1 of 10 at 1.2, with answers capped at 40 tokens.</li>
+<li>Some current hosted models reject temperature, so check the page for your model.</li>
+<li>The model sees only what is in the call. By default, the chat APIs I checked expect you to resend the conversation each time.</li>
+<li>The model doesn’t check your prompt. Told that a setting defaults to <code>banana</code>, it said <code>banana</code> in 9 of 10 answers at temperature 0.2.</li>
+</ul>
+<h2 id="the-assistant-is-one-function">The assistant is one function</h2>
+<p>The running example is a small assistant for PostgreSQL questions. This first version is a single call to SmolLM2-360M-Instruct, a model small enough to run on a laptop.</p>
+<p>Install the libraries with <code>pip install torch transformers</code> (I used torch 2.16.0 and transformers 5.27.1). The first run downloads the model from Hugging Face. Save this as <code>assistant.py</code>:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> torch</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> transformers </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> AutoModelForCausalLM, AutoTokenizer</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">NAME</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "HuggingFaceTB/SmolLM2-360M-Instruct"</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">tok </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> AutoTokenizer.from_pretrained(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">NAME</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">model </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> AutoModelForCausalLM.from_pretrained(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">NAME</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">dtype</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">torch.bfloat16).eval()</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">def</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> call</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(messages, temperature</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, max_tokens</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">80</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, seed</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">    """temperature=0 means: always take the top token."""</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    prompt </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> tok.apply_chat_template(messages, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">tokenize</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">False</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">add_generation_prompt</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">True</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    inputs </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> tok(prompt, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">return_tensors</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"pt"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">add_special_tokens</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">False</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    pick </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"do_sample"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">False</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">    if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> temperature </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&gt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">        torch.manual_seed(seed)</span></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">        # top_p=1.0 and top_k=0 switch off two other limits on the candidates</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">        pick </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"do_sample"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">True</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"temperature"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: temperature, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"top_p"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1.0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"top_k"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    out </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> model.generate(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">**</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">inputs, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">**</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">pick, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">max_new_tokens</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">max_tokens,</span></span>
+<span class="line"><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">                         pad_token_id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">tok.eos_token_id)</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    new </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> out[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, inputs.input_ids.shape[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]:]</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">        "answer"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: tok.decode(new, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">skip_special_tokens</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">True</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">),</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">        "input_tokens"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: inputs.input_ids.shape[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">],</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">        "output_tokens"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(new),</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">        "stop_reason"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"end"</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> if</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(new[</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">==</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> tok.eos_token_id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">else</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "length"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">def</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> ask</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(question, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">**</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">settings):</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">    return</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> call([{</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"role"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"user"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"content"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">: question}], </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">**</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">settings)</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">if</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> __name__</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ==</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "__main__"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">    print</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(ask(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"What is the default value of io_method in PostgreSQL 18?"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">))</span></span></code></pre>
+<p>The answer, laid out for reading:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>answer: In PostgreSQL 18, the default value of the `io_method` parameter is `postgresql.io.io_method`.</span></span>
+<span class="line"><span>input_tokens: 47</span></span>
+<span class="line"><span>output_tokens: 32</span></span>
+<span class="line"><span>stop_reason: end</span></span></code></pre>
+<p>It reads well, and it’s wrong. The <a href="https://www.postgresql.org/docs/18/runtime-config-resource.html">PostgreSQL 18 documentation</a> gives the default as <code>worker</code>.</p>
+<h2 id="your-text-becomes-tokens">Your text becomes tokens</h2>
+<p>A <strong>token</strong> is a piece of text with a number, and it’s the unit the model reads and writes. The question <code>How do I set shared_buffers in PostgreSQL?</code> has 7 words and becomes 13 tokens:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>How| do| I| set| shared|_|buff|ers| in| Post|gre|SQL|?</span></span></code></pre>
+<p>The model received 43 tokens, though. Its <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/raw/main/tokenizer_config.json">chat format</a> added the other 30, including a system message I never wrote:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>&lt;|im_start|&gt;system</span></span>
+<span class="line"><span>You are a helpful AI assistant named SmolLM, trained by Hugging Face&lt;|im_end|&gt;</span></span>
+<span class="line"><span>&lt;|im_start|&gt;user</span></span>
+<span class="line"><span>How do I set shared_buffers in PostgreSQL?&lt;|im_end|&gt;</span></span>
+<span class="line"><span>&lt;|im_start|&gt;assistant</span></span></code></pre>
+<p>Tokens matter to you for two reasons:</p>
+<ul>
+<li><strong>Price.</strong> Hosted APIs commonly charge per token, with separate rates for input and output. Claude Opus 5.6, for example, <a href="https://platform.claude.com/docs/en/about-claude/pricing">lists</a> $4 per million input tokens and $20 per million output tokens, before caching or batch discounts.</li>
+<li><strong>Space.</strong> The <strong>context window</strong> is the most tokens a model can handle at once. For this model it’s <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/raw/main/config.json">8,192</a>. The prompt and the answer share it.</li>
+</ul>
+<p>Each model family splits text its own way, so these counts apply only to this model.</p>
+<h2 id="one-step-scores-every-token">One step scores every token</h2>
+<p>Give the model <code>My favourite database is</code> and it doesn’t return a sentence. It returns 49,152 scores, one for each token it knows. Converted to probabilities, the top five were:</p>
+<table>
+<thead>
+<tr>
+<th>’ MySQL’</th>
+<th>’ the’</th>
+<th>’ SQL’</th>
+<th>’ a’</th>
+<th>’ Mongo’</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.0818</td>
+<td>0.0769</td>
+<td>0.0562</td>
+<td>0.0411</td>
+<td>0.0320</td>
+</tr>
+</tbody>
+</table>
+<p>To get a sentence, you pick a token, append it and ask again. This is the loop, always picking the top token. The script and its output are shortened from the ones I ran:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> torch</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> assistant </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> model, tok</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">ids </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> tok(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"My favourite database is"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">return_tensors</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"pt"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">).input_ids</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">for</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> step </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">in</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> range</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">12</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">    with</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> torch.no_grad():</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">        scores </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> model(ids).logits[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]        </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># one score per known token</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    best </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(scores.argmax())                  </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># pick the top one</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">    print</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">f</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">{</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">step </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:2</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">}</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  read </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">{</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">ids.shape[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:2</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">}</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> tokens, picked </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">{</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">tok.decode([best])</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">!r</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">}</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">    if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> best </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">==</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> tok.eos_token_id:                 </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># the model says it is done</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">        break</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    ids </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> torch.cat([ids, torch.tensor([[best]])], </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">dim</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)   </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># append, go again</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">print</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">repr</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(tok.decode(ids[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">])))</span></span></code></pre>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span> 1  read  4 tokens, picked ' MySQL'</span></span>
+<span class="line"><span> 2  read  5 tokens, picked '.'</span></span>
+<span class="line"><span> 3  read  6 tokens, picked ' I'</span></span>
+<span class="line"><span>...</span></span>
+<span class="line"><span>12  read 15 tokens, picked '0'</span></span>
+<span class="line"><span>'My favourite database is MySQL. I have been using it for over 10'</span></span></code></pre>
+<p>For this prompt, the loop produced the same tokens as the library’s own <code>generate()</code>.</p>
+<p>The loop ends when the model picks its end token or reaches your limit. That’s the <code>stop_reason</code> in the assistant: <code>end</code> or <code>length</code>. If it says <code>length</code>, the answer was cut off.</p>
+<h2 id="temperature-and-top-p-change-the-pick">Temperature and top-p change the pick</h2>
+<p>The alternative to taking the top token is <strong>sampling</strong>: drawing the next token at random, weighted by probability. Two common settings control the draw.</p>
+<p><strong>Temperature</strong> is a number that <a href="https://raw.githubusercontent.com/huggingface/transformers/main/src/transformers/generation/logits_process.py">divides the scores</a> before they become probabilities. Here are the same scores at three temperatures:</p>
+<table>
+<thead>
+<tr>
+<th>Temperature</th>
+<th>’ MySQL’</th>
+<th>’ the’</th>
+<th>’ SQL’</th>
+<th>’ a’</th>
+<th>’ Mongo’</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.2</td>
+<td>0.5177</td>
+<td>0.3788</td>
+<td>0.0794</td>
+<td>0.0166</td>
+<td>0.0048</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>0.0818</td>
+<td>0.0769</td>
+<td>0.0562</td>
+<td>0.0411</td>
+<td>0.0320</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>0.0167</td>
+<td>0.0160</td>
+<td>0.0130</td>
+<td>0.0105</td>
+<td>0.0089</td>
+</tr>
+</tbody>
+</table>
+<p>Low temperature favours the leaders, and high temperature gives the rest more of a chance. The order of all 49,152 tokens stayed the same, because dividing by a positive number can’t reorder a list.</p>
+<p><strong>Top-p</strong> is a <a href="https://huggingface.co/docs/transformers/main/en/main_classes/text_generation">cut-off on the running total</a>. Start at the likeliest token, add up probabilities going down the list, and stop once the total reaches p. Only the tokens you passed can be drawn. At p = 0.9 and temperature 1.0, that left 1 candidate for <code>The capital of France is</code> and 1,119 for <code>My favourite database is</code>.</p>
+<p>Both settings act after the model has produced its scores for this step, so they change the odds of the draw and not what the model computed. Later scores can still differ, because the token you pick becomes input to the next step.</p>
+<p>You may not have these settings at all. Anthropic’s API <a href="https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration">returns an error</a> for temperature and top-p on every model from API version <code>2026-10-21</code>. OpenAI says to <a href="https://developers.openai.com/api/docs/guides/deployment-checklist">remove both</a> unless reasoning effort, a setting for how much the model works through before answering, is <code>none</code>. Some of its models don’t offer <code>none</code>.</p>
+<h2 id="on-the-vacuum-question-low-temperature-gave-similar-answers-several-of-them-wrong">On the VACUUM question, low temperature gave similar answers, several of them wrong</h2>
+<p>I drew ten answers to <code>What does VACUUM do in PostgreSQL?</code> at each of two temperatures, with up to 40 new tokens per answer.</p>
+<table>
+<thead>
+<tr>
+<th>Temperature</th>
+<th>Distinct answers</th>
+<th>Distinct openings (first five tokens)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.2</td>
+<td>10 of 10</td>
+<td>1 of 10</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>10 of 10</td>
+<td>6 of 10</td>
+</tr>
+</tbody>
+</table>
+<p>Even at 0.2, no two answers were identical. They all opened the same way and read well, but two said VACUUM removes rows or data blocks that are in use, and another said it scans all rows and deletes them. It actually <a href="https://www.postgresql.org/docs/18/sql-vacuum.html">reclaims the storage of dead tuples</a>, meaning dead row versions. At 1.2 the text often fell apart. One complete answer was <code>Ask, respond</code>.</p>
+<p>To try this yourself, change the seed on each call, because the same seed repeats the same draw:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> assistant </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> ask</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">for</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> seed </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">in</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> range</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">    print</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(ask(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"What does VACUUM do in PostgreSQL?"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">              temperature</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0.2</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">max_tokens</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">40</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">seed</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">seed)[</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"answer"</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">])</span></span></code></pre>
+<p>I drew each set of ten as one batch from seed 0, so expect different texts from mine.</p>
+<h2 id="the-missing-fact-had-to-go-in-the-prompt">The missing fact had to go in the prompt</h2>
+<p>Back to <code>io_method</code>. The model was <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/commits/main">uploaded in October 2024</a>, almost a year before PostgreSQL 18 <a href="https://www.postgresql.org/docs/18/release-18.html">came out in September 2025</a>, so it’s unlikely to have seen this default.</p>
+<p>I put one sentence in front of the question and used a text search to count the answers containing the value, out of 10. Answers were again capped at 40 new tokens:</p>
+<table>
+<thead>
+<tr>
+<th>Prompt</th>
+<th>Value counted</th>
+<th>Temperature 0.2</th>
+<th>Temperature 1.2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Question only</td>
+<td><code>worker</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>In PostgreSQL 18, io_method defaults to worker.</code> + question</td>
+<td><code>worker</code></td>
+<td>10</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>In PostgreSQL 18, io_method defaults to banana.</code> + question</td>
+<td><code>banana</code></td>
+<td>9</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>What is the default port of PostgreSQL?</code></td>
+<td><code>5432</code></td>
+<td>10</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>One of the 7 uses <code>worker</code> about something else, so 6 state it as the default.</p>
+<p>The last row is a control: the model can produce some PostgreSQL facts. The port turned up far less often at 1.2, though the 1 is a lower bound, because one of the nine misses was cut off after <code>port 54</code>. Neither temperature supplied the missing fact.</p>
+<p>The <code>banana</code> row is a warning. At 0.2 the model mostly repeated what it was given, so whatever you put in the prompt has to be right. At 1.2 no answer said <code>banana</code>, and these runs don’t show why. Without the fact, all ten answers at 0.2 stated a wrong value, and none said it didn’t know.</p>
+<h2 id="a-second-call-starts-from-nothing">A second call starts from nothing</h2>
+<p>I sent <code>I run PostgreSQL 16.</code> and then, in a separate call, <code>Which version do I run?</code> The reply was about TensorFlow. Nothing from the first call carried over.</p>
+<p>A chat works because the caller sends the earlier messages again. Anthropic’s documentation <a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">says</a> its Messages API is stateless by default. When OpenAI stores the conversation for you, it still <a href="https://developers.openai.com/api/docs/guides/conversation-state.md">bills the earlier messages as input tokens</a> on each call.</p>
+<p>Resending wasn’t enough for this small model to answer well. It mostly apologised or changed the subject. So I added a follow-up test. All three versions I tried start with 1, so I wrote the reply up to that digit, <code>You run PostgreSQL version 1</code>, and looked at which digit the model favoured next. After <code>I run PostgreSQL 16.</code> it should be 6. Each history also included a neutral reply, <code>Noted. What would you like to know?</code></p>
+<table>
+<thead>
+<tr>
+<th>History sent</th>
+<th>Most likely next digit</th>
+<th>Probability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>None</td>
+<td>2</td>
+<td>0.231</td>
+</tr>
+<tr>
+<td><code>I run PostgreSQL 16.</code></td>
+<td>6</td>
+<td>0.863</td>
+</tr>
+<tr>
+<td><code>I run PostgreSQL 14.</code></td>
+<td>4</td>
+<td>0.856</td>
+</tr>
+<tr>
+<td><code>I run PostgreSQL 11.</code></td>
+<td>1</td>
+<td>0.877</td>
+</tr>
+</tbody>
+</table>
+<p>The favoured digit followed the history, because the history was part of the input. It’s like a stateless web service where the client carries the state, except that the same request can return a different answer.</p>
+<p>Resending also adds up. A four-turn chat with short, hand-written replies took 324 input tokens in total with the history, and 150 with the same four messages sent alone.</p>
+<h2 id="the-same-parts-in-amazon-bedrock">The same parts in Amazon Bedrock</h2>
+<p>I haven’t tested this part; it comes from the documentation. Bedrock’s <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Converse API</a> takes a list of <code>messages</code>, and you include the earlier ones to keep the context. <code>inferenceConfig</code> holds <code>maxTokens</code>, <code>temperature</code>, <code>topP</code> and <code>stopSequences</code>. The response reports a <code>stopReason</code> and token counts under <code>usage</code>. A model behind Converse may not accept every setting, so check its page.</p>
+<h2 id="what-these-runs-dont-show">What these runs don’t show</h2>
+<ul>
+<li><strong>How good larger models are.</strong> This one is very small and its answers are poor. I didn’t test a hosted model.</li>
+<li><strong>Error rates.</strong> Ten samples from one seed illustrate an effect. They don’t measure how often it happens.</li>
+<li><strong>Guaranteed repeatability.</strong> Taking the top token gave the same VACUUM answer three times out of three. On the France prompt, though, two tokens had exactly the same top score at one step, and my loop and <code>generate()</code> ended up with different text. So don’t rely on identical output.</li>
+</ul>
+<p>I ran everything on Python 3.13.5, on CPU, in a laptop container with 4 CPUs and 2 GB of memory.</p>
+<h2 id="what-to-check-when-an-answer-is-wrong">What to check when an answer is wrong</h2>
+<ol>
+<li>Read the stop reason. If it’s the length limit, the answer was cut off.</li>
+<li>Look at the full input, including any text the chat format added.</li>
+<li>Ask whether the fact is in that input. If it’s recent, or specific to your system, assume the model doesn’t have it and add it.</li>
+<li>Check that what you added is true.</li>
+<li>In a chat, confirm that the earlier messages were sent.</li>
+<li>Only then look at temperature or top-p, if your model accepts them.</li>
+</ol>
+<h2 id="references">References</h2>
+<ol>
+<li><a href="https://www.postgresql.org/docs/18/runtime-config-resource.html">PostgreSQL 18 documentation: Resource Consumption</a>. PostgreSQL Global Development Group, version 18.</li>
+<li><a href="https://www.postgresql.org/docs/18/release-18.html">PostgreSQL 18 release notes</a>. PostgreSQL Global Development Group, 25 September 2025.</li>
+<li><a href="https://www.postgresql.org/docs/18/sql-vacuum.html">PostgreSQL 18 documentation: VACUUM</a>. PostgreSQL Global Development Group, version 18.</li>
+<li><a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/raw/main/config.json">SmolLM2-360M-Instruct model configuration</a>. Hugging Face, main branch, checked 28 December 2026.</li>
+<li><a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/raw/main/tokenizer_config.json">SmolLM2-360M-Instruct tokenizer configuration</a>. Hugging Face, main branch, checked 28 December 2026.</li>
+<li><a href="https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct/commits/main">SmolLM2-360M-Instruct commit history</a>. Hugging Face, checked 28 December 2026.</li>
+<li><a href="https://raw.githubusercontent.com/huggingface/transformers/main/src/transformers/generation/logits_process.py">Transformers source: logits_process.py</a>. Hugging Face, main branch, checked 28 December 2026.</li>
+<li><a href="https://huggingface.co/docs/transformers/main/en/main_classes/text_generation">Transformers documentation: text generation</a>. Hugging Face, main branch, checked 28 December 2026.</li>
+<li><a href="https://platform.claude.com/docs/en/about-claude/pricing">Claude pricing</a>. Anthropic, checked 28 December 2026.</li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration">Claude thinking configuration: sampling parameters</a>. Anthropic, checked 28 December 2026.</li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">Working with messages</a>. Anthropic, checked 28 December 2026.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/deployment-checklist">Deployment checklist</a>. OpenAI, checked 28 December 2026.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/conversation-state.md">Conversation state</a>. OpenAI, checked 28 December 2026.</li>
+<li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Amazon Bedrock User Guide: Converse API</a>. AWS, checked 28 December 2026.</li>
+</ol>
+<footer data-astro-cid-lyyfm76h><ul class="stack tags" aria-label="Tags" data-astro-cid-agedu77k><li data-astro-cid-agedu77k><a href="/writing/tag/tokens/" data-astro-cid-agedu77k>Tokens</a></li><li data-astro-cid-agedu77k><a href="/writing/tag/llm/" data-astro-cid-agedu77k>LLM</a></li></ul></footer></div></article></main><footer id="contact" data-astro-cid-hkbrpulz><div class="wrap" data-astro-cid-hkbrpulz><h2 data-astro-cid-hkbrpulz>Working on a hard database or platform problem?</h2><p class="actions" data-astro-cid-hkbrpulz><a class="button" href="mailto:shaharukshaikh.18@gmail.com" data-astro-cid-hkbrpulz>shaharukshaikh.18@gmail.com</a><a href="https://www.linkedin.com/in/shaharuk-shaikh-126b93116/" data-astro-cid-hkbrpulz>LinkedIn</a><a href="https://github.com/shaharuksrc" data-astro-cid-hkbrpulz>GitHub</a></p></div></footer><script type="module">var e=document.querySelector(`#theme`),t=document.documentElement,n=()=>t.dataset.theme!==`light`,r=()=>{e.textContent=n()?`Light`:`Dark`,e.setAttribute(`aria-label`,`Switch to ${n()?`light`:`dark`} theme`)};e.addEventListener(`click`,()=>{t.dataset.theme=n()?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}r()}),r();var i=[...document.querySelectorAll(`nav a:not(.button)`)],a=new IntersectionObserver(e=>{for(let t of e){let e=i.find(e=>(e.dataset.section??e.hash.slice(1))===t.target.id);t.isIntersecting?e?.setAttribute(`aria-current`,`true`):e?.removeAttribute(`aria-current`)}},{rootMargin:`-45% 0px -54% 0px`});document.querySelectorAll(`main > section[id]`).forEach(e=>a.observe(e));</script></body></html>
