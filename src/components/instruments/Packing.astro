@@ -1,0 +1,49 @@
+---
+// Sizing calculator: small tables stay together, large tables split across nodes.
+const nodes = [0, 1, 2];
+const small = [0, 1, 2, 3, 4, 5];
+const large = [0, 1];
+---
+
+<figure class="packing" aria-label="Small tables are kept together on one node while large tables are split across all three.">
+  <svg viewBox="0 0 420 250" aria-hidden="true">
+    {nodes.map((n) => <g><rect class="node" x={12 + n * 136} y="96" width="124" height="126" rx="8" /><text x={74 + n * 136} y="242">Node {n + 1}</text></g>)}
+    {large.map((t) => nodes.map((n) => (
+      <rect class={`shard t${t}`} x={24 + n * 136} y={186 - t * 34} width="100" height="26" rx="3"
+        style={`--dx:${(1 - n) * 136 + (n - 1) * 34 + (t ? 62 : -78)}px;--dy:${-166 + t * 34}px;--squash:0.34`} />
+    )))}
+    {small.map((t) => (
+      <rect class="small" x={24 + (t % 6) * 17.4} y="112" width="13" height="26" rx="2" style={`--dx:${270 + t * 5 - 24}px;--dy:-92px`} />
+    ))}
+  </svg>
+  <figcaption><span class="key large-key">Large tables, sharded</span><span class="key small-key">Small tables, colocated</span></figcaption>
+</figure>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.packing')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timer = 0;
+  if (!still) {
+    root.classList.add('loose');
+    new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      if (!e.isIntersecting) return;
+      setTimeout(() => root.classList.remove('loose'), 500);
+      timer = window.setInterval(() => root.classList.toggle('loose'), 3600);
+    }, { threshold: 0.4 }).observe(root);
+  }
+</script>
+
+<style>
+  svg { display: block; width: 100%; max-height: 260px; }
+  .node { fill: none; stroke: var(--edge); }
+  text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
+  .shard, .small { transform-box: fill-box; transform-origin: center; transition: transform 1s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .t0 { fill: var(--heat); }
+  .t1 { fill: var(--glow); }
+  .small { fill: var(--muted); }
+  .loose .shard { transform: translate(var(--dx), var(--dy)) scaleX(var(--squash)); }
+  .loose .small { transform: translate(var(--dx), var(--dy)); }
+  .large-key { --key: var(--heat); }
+  .small-key { --key: var(--muted); }
+</style>

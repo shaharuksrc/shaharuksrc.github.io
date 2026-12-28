@@ -1,0 +1,117 @@
+---
+import '../styles/global.css';
+import { links } from '../data/profile.js';
+
+const { title, description, type = 'website' } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Shaharuk Shaikh',
+  jobTitle: 'Staff Engineer',
+  worksFor: { '@type': 'Organization', name: 'Yugabyte' },
+  url: Astro.site,
+  sameAs: [links.github, links.linkedin],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" type="application/rss+xml" title="Shaharuk Shaikh" href="/rss.xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Shaharuk Shaikh, Staff Engineer at Yugabyte, beside a 3D vector index" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
+    </script>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="name" href="/">Shaharuk Shaikh</a>
+        <nav aria-label="Main">
+          <a href="/#work">Work</a>
+          <a href="/#leadership">Leadership</a>
+          <a href="/#experience">Experience</a>
+          <a href="/writing/" data-section="writing" aria-current={Astro.url.pathname.startsWith('/writing') ? 'true' : undefined}>Writing</a>
+          <button type="button" id="theme" aria-label="Switch to light theme">Light</button>
+          <a class="button" href="#contact">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer id="contact">
+      <div class="wrap">
+        <h2>Working on a hard database or platform problem?</h2>
+        <p class="actions">
+          <a class="button" href={`mailto:${links.email}`}>{links.email}</a>
+          <a href={links.linkedin}>LinkedIn</a>
+          <a href={links.github}>GitHub</a>
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      const button = document.querySelector<HTMLButtonElement>('#theme')!;
+      const root = document.documentElement;
+      const isDark = () => root.dataset.theme !== 'light';
+      const label = () => {
+        button.textContent = isDark() ? 'Light' : 'Dark';
+        button.setAttribute('aria-label', `Switch to ${isDark() ? 'light' : 'dark'} theme`);
+      };
+      button.addEventListener('click', () => {
+        root.dataset.theme = isDark() ? 'light' : 'dark';
+        try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+        label();
+      });
+      label();
+
+      // Highlight the section being read.
+      const items = [...document.querySelectorAll<HTMLAnchorElement>('nav a:not(.button)')];
+      const spy = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          const link = items.find((a) => (a.dataset.section ?? a.hash.slice(1)) === e.target.id);
+          if (e.isIntersecting) link?.setAttribute('aria-current', 'true');
+          else link?.removeAttribute('aria-current');
+        }
+      }, { rootMargin: '-45% 0px -54% 0px' });
+      document.querySelectorAll('main > section[id]').forEach((s) => spy.observe(s));
+    </script>
+  </body>
+</html>
+
+<style>
+  header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); }
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2rem; min-height: 4rem; padding-block: 0.5rem; }
+  .name { font-weight: 650; text-decoration: none; }
+  nav { display: flex; flex-wrap: wrap; gap: 0 1.6rem; align-items: center; font-size: 0.9375rem; }
+  nav a:not(.button), #theme { position: relative; padding-block: 0.5rem; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  nav a:not(.button):hover, #theme:hover, nav a[aria-current] { color: var(--ink); }
+  nav a[aria-current]::after { content: ''; position: absolute; inset: auto 0 0.2rem; height: 2px; background: var(--heat); }
+  #theme { font: inherit; background: none; border: 0; padding-inline: 0; min-width: 2.75rem; text-align: left; cursor: pointer; }
+  footer { margin-top: clamp(4rem, 9vw, 8rem); border-top: 1px solid var(--line); }
+  footer .wrap { padding-block: clamp(4rem, 9vw, 7rem); }
+  footer h2 { max-width: 14em; font-size: clamp(2.25rem, 5vw, 4rem); font-weight: 600; line-height: 1.02; letter-spacing: -0.045em; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; margin: 2rem 0 0; font-size: 1.0625rem; }
+  @media (max-width: 700px) { nav { gap: 0 1.1rem; } nav .button, nav a[href='/#leadership'] { display: none; } }
+</style>

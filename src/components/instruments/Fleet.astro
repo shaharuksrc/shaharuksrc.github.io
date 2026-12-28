@@ -1,0 +1,60 @@
+---
+// PerfService: benchmark clusters scheduled across clouds. Generated, not real runs.
+import { random } from '../../lib/hnsw.js';
+const rand = random(11);
+const WIDTH = 1200;
+const lanes = ['AWS', 'AWS', 'GCP', 'GCP', 'Azure', 'Azure'].map((cloud, i) => {
+  const runs = [];
+  let x = rand() * 40;
+  while (x < WIDTH - 130) {
+    const parts = [14 + rand() * 10, 18 + rand() * 26, 60 + rand() * 150, 10];
+    const size = parts.reduce((a, b) => a + b);
+    if (x + size > WIDTH) break;
+    runs.push({ x, parts });
+    x += size + 16 + rand() * 60;
+  }
+  return { cloud: i % 2 ? '' : cloud, runs };
+});
+const phases = ['create', 'load', 'run', 'clean'];
+---
+
+<figure class="fleet">
+  <div class="lanes" aria-hidden="true">
+    <div class="names">{lanes.map((l) => <span>{l.cloud}</span>)}</div>
+    <div class="track">
+      <svg viewBox={`0 0 ${WIDTH * 2} 240`} width={WIDTH * 2} height="240">
+        {[0, WIDTH].map((shift) => lanes.map((l, row) => l.runs.map((r) => {
+          let x = r.x + shift;
+          return r.parts.map((w, i) => {
+            const rect = <rect class={phases[i]} x={x} y={row * 40 + 9} width={w - 2} height="22" rx="2" />;
+            x += w;
+            return rect;
+          });
+        })))}
+      </svg>
+      <div class="future"></div>
+      <div class="now"><span>now</span></div>
+    </div>
+  </div>
+  <figcaption>
+    <span class="key create">Create cluster</span><span class="key load">Load data</span><span class="key run">Benchmark</span><span class="key clean">Clean up</span>
+    <span class="note">Illustration, not live data</span>
+  </figcaption>
+</figure>
+
+<style>
+  .lanes { display: flex; height: 240px; }
+  .names { flex: none; width: 4rem; font-size: 0.8125rem; color: var(--muted); }
+  .names span { display: block; height: 40px; line-height: 40px; }
+  .track { position: relative; flex: 1; min-width: 0; overflow: hidden; border-left: 1px solid var(--line); }
+  svg { display: block; max-width: none; animation: drift 60s linear infinite; }
+  @keyframes drift { to { transform: translateX(-1200px); } }
+  .create { fill: var(--edge); --key: var(--edge); }
+  .load { fill: var(--muted); --key: var(--muted); }
+  .run { fill: var(--heat); --key: var(--heat); }
+  .clean { fill: var(--glow); --key: var(--glow); }
+  .future { position: absolute; inset: 0 0 0 64%; background: color-mix(in srgb, var(--surface) 78%, transparent); }
+  .now { position: absolute; inset: 0 auto 0 64%; border-left: 1px solid var(--ink); }
+  .now span { position: absolute; bottom: 0; left: 0.4rem; font-size: 0.75rem; }
+  @media (prefers-reduced-motion: reduce) { svg { animation: none; } }
+</style>

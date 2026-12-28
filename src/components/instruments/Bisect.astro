@@ -1,0 +1,76 @@
+---
+// Perf-Sentry: plant a regression and watch a bisection find it. Sample data.
+import { random } from '../../lib/hnsw.js';
+const BUILDS = 48;
+const rand = random(5);
+const noise = Array.from({ length: BUILDS }, () => (rand() * 8 - 4).toFixed(1));
+---
+
+<figure class="bisect" data-noise={noise.join(',')}>
+  <div class="bars" aria-hidden="true">{noise.map(() => <i></i>)}</div>
+  <label><span>Drag to plant a regression</span><input type="range" min="2" max={BUILDS} value="33" /></label>
+  <p class="log" role="status"></p>
+  <figcaption><span class="note">Sample data. Bar height is throughput, one bar per build.</span></figcaption>
+</figure>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.bisect')!;
+  const bars = [...root.querySelectorAll<HTMLElement>('.bars i')];
+  const noise = root.dataset.noise!.split(',').map(Number);
+  const input = root.querySelector('input')!;
+  const log = root.querySelector<HTMLElement>('.log')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let run = 0;
+
+  function plant() {
+    const bad = Number(input.value) - 1;
+    bars.forEach((b, i) => {
+      b.style.height = `${(i < bad ? 84 : 56) + noise[i]}%`;
+      b.className = '';
+    });
+    return bad;
+  }
+
+  async function hunt() {
+    const id = ++run;
+    const bad = plant();
+    log.textContent = `A drop is visible by build ${bars.length}. Looking for where it began.`;
+    let good = 0, failing = bars.length - 1, tested = 0;
+    const paint = () => bars.forEach((b, i) => b.classList.toggle('out', i < good || i > failing));
+    while (failing - good > 1) {
+      if (!still) await new Promise((r) => setTimeout(r, 750));
+      if (id !== run) return;
+      const mid = (good + failing) >> 1;
+      tested++;
+      const ok = mid < bad;
+      bars[mid].classList.add(ok ? 'ok' : 'slow');
+      if (!still) log.textContent = `Test ${tested}: build ${mid + 1} is ${ok ? 'fine, so look later' : 'slow, so look earlier'}.`;
+      if (ok) good = mid;
+      else failing = mid;
+      paint();
+    }
+    if (!still) await new Promise((r) => setTimeout(r, 750));
+    if (id !== run) return;
+    bars[failing].className = 'suspect';
+    log.textContent = `Build ${failing + 1} is the suspect, found with ${tested} tests across ${bars.length} builds.`;
+  }
+
+  plant();
+  let wait = 0;
+  input.addEventListener('input', () => { run++; plant(); log.textContent = `Regression planted in build ${input.value}.`; clearTimeout(wait); wait = window.setTimeout(hunt, 500); });
+  new IntersectionObserver(([e], seen) => { if (e.isIntersecting) { seen.disconnect(); hunt(); } }, { threshold: 0.6 }).observe(root);
+</script>
+
+<style>
+  .bars { display: flex; align-items: end; gap: 3px; height: 200px; }
+  .bars i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--muted); transition: height 0.25s, background 0.25s, opacity 0.25s; }
+  .bars :global(.out) { opacity: 0.25; }
+  .bars :global(i.ok) { background: var(--ink); opacity: 1; }
+  .bars :global(i.slow) { background: var(--glow); opacity: 1; }
+  .bars :global(i.suspect) { background: var(--heat); opacity: 1; box-shadow: 0 0 24px var(--heat); }
+  label { display: block; margin-top: 0.75rem; font-size: 0.875rem; color: var(--muted); }
+  input { display: block; width: 100%; height: 2rem; margin: 0; accent-color: var(--heat); cursor: ew-resize; }
+  label { display: flex; flex-direction: column-reverse; }
+  .log { min-height: 1.6em; margin: 0.75rem 0 0; font-weight: 550; }
+  @media (max-width: 700px) { .bars { gap: 1px; } .log { min-height: 3.2em; } }
+</style>

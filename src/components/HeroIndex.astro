@@ -1,0 +1,314 @@
+---
+import { slots } from '../data/slots.js';
+import { getWriting } from '../lib/writing.js';
+import { work } from '../data/profile.js';
+
+const entries = [
+  ...work.map((w) => ({ label: w.title, href: `#${w.id}` })),
+  ...(await getWriting()).map((w) => ({ label: w.label, href: w.href })),
+].slice(0, slots.length);
+---
+
+<div class="scene" data-entries={entries.length}>
+  <canvas aria-hidden="true"></canvas>
+  <ul aria-label="Highlights">
+    {entries.map((e) => <li><a href={e.href}>{e.label}</a></li>)}
+  </ul>
+  <p class="readout"><span class="how">Your cursor is the query.</span> <span class="stats"></span></p>
+</div>
+
+<script>
+  import { makePoints, buildIndex, searchIndex } from '../lib/hnsw.js';
+  import { slots } from '../data/slots.js';
+
+  const scene = document.querySelector<HTMLElement>('.scene')!;
+  const canvas = scene.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const labels = [...scene.querySelectorAll<HTMLAnchorElement>('li a')];
+  const stats = scene.querySelector<HTMLElement>('.stats')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (matchMedia('(pointer: coarse)').matches) scene.querySelector('.how')!.textContent = 'Tap to move the query.';
+
+  const COUNT = 560;
+  const index = buildIndex(makePoints(slots, COUNT));
+  const { points, layers } = index;
+  const edges = layers.map(({ neighbours }) => [...neighbours].flatMap(([a, set]) => [...set].filter((b) => a < b).map((b) => [a, b])));
+
+  const HEIGHTS = [-0.8, 0.12, 1];
+  const DEPTH = 4.2;
+  const TILT = 0.6;
+  const SWAY = 0.2;
+  const LEAN = -0.12;
+  let width = 0, height = 0, cx = 0, cy = 0, scale = 0, yaw = LEAN;
+  let colours: Record<string, string> = {};
+
+  const query = { x: slots[0][0], z: slots[0][1] };
+  const target = { ...query };
+  let result = searchIndex(index, query, { ef: 16 });
+  let progress = still ? 1 : 0; // how much of the search path is drawn
+  let held = false; // pointer or keyboard focus is steering
+  let tour = 0;
+
+  function readColours() {
+    const probe = document.createElement('i');
+    scene.append(probe);
+    for (const name of ['ink', 'muted', 'edge', 'heat', 'glow']) {
+      probe.style.color = `var(--${name})`;
+      colours[name] = getComputedStyle(probe).color;
+    }
+    probe.remove();
+  }
+
+  function resize() {
+    const box = scene.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio, 2);
+    ({ width, height } = box);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const wide = width > 1000;
+    const gutter = Math.max(16, (width - 1248) / 2);
+    const frame = wide
+      ? { left: width * 0.475, right: width - gutter * 0.25, top: 20, bottom: height - 84 }
+      : { left: 10, right: width - 10, top: 10, bottom: height - 104 };
+
+    // Measure the stack at both ends of its sway, then scale it to fill the frame.
+    const keep = yaw;
+    cx = cy = 0;
+    scale = 1;
+    const xs: number[] = [], ys: number[] = [];
+    for (yaw of [-SWAY + LEAN, SWAY + LEAN])
+      for (const x of [-1.1, 1.1]) for (const z of [-1.1, 1.1]) for (const y of HEIGHTS) {
+        const p = project(x, y, z);
+        xs.push(p.x);
+        ys.push(p.y);
+      }
+    yaw = keep;
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    scale = Math.min((frame.right - frame.left) / (x1 - x0), (frame.bottom - frame.top) / (y1 - y0));
+    cx = (frame.left + frame.right - (x0 + x1) * scale) / 2;
+    cy = (frame.top + frame.bottom - (y0 + y1) * scale) / 2;
+  }
+
+  function project(x: number, y: number, z: number) {
+    const rx = x * Math.cos(yaw) - z * Math.sin(yaw);
+    const rz = x * Math.sin(yaw) + z * Math.cos(yaw);
+    const s = (scale * DEPTH) / (DEPTH - y * Math.sin(TILT) + rz * Math.cos(TILT));
+    return { x: cx + rx * s, y: cy - (y * Math.cos(TILT) + rz * Math.sin(TILT)) * s, s: s / scale };
+  }
+
+  /** Screen position back to a point on the bottom layer. */
+  function unproject(sx: number, sy: number) {
+    const u = (sx - cx) / (scale * DEPTH);
+    const v = -(sy - cy) / (scale * DEPTH);
+    const y = HEIGHTS[0];
+    const near = DEPTH - y * Math.sin(TILT);
+    const rz = (v * near - y * Math.cos(TILT)) / (Math.sin(TILT) - v * Math.cos(TILT));
+    const rx = u * (near + rz * Math.cos(TILT));
+    const clamp = (n: number) => Math.max(-1.05, Math.min(1.05, n));
+    return { x: clamp(rx * Math.cos(yaw) + rz * Math.sin(yaw)), z: clamp(-rx * Math.sin(yaw) + rz * Math.cos(yaw)) };
+  }
+
+  const at = (i: number, level: number) => project(points[i].x, HEIGHTS[level], points[i].z);
+
+  function dot(p: { x: number; y: number }, r: number) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    const spots = layers.map((l, level) => new Map(l.members.map((i) => [i, at(i, level)])));
+
+    for (let level = 0; level < 3; level++) {
+      // Layer sheet
+      const corners = [[-1.1, -1.1], [1.1, -1.1], [1.1, 1.1], [-1.1, 1.1]].map(([x, z]) => project(x, HEIGHTS[level], z));
+      ctx.beginPath();
+      corners.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y)));
+      ctx.closePath();
+      ctx.globalAlpha = 0.05;
+      ctx.fillStyle = colours.ink;
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = colours.edge;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.globalAlpha = level ? 0.55 : 0.4;
+      ctx.beginPath();
+      for (const [a, b] of edges[level]) {
+        const p = spots[level].get(a)!, q = spots[level].get(b)!;
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = colours.muted;
+      for (const [i, p] of spots[level]) {
+        if (level === 0) {
+          // Points warm up as the query gets close.
+          const d = Math.hypot(points[i].x - query.x, points[i].z - query.z);
+          if (d < 0.42) {
+            ctx.globalAlpha = (1 - d / 0.42) * 0.85 + 0.1;
+            ctx.fillStyle = colours.heat;
+            dot(p, 1.5 + (1 - d / 0.42) * 1.8);
+            ctx.fillStyle = colours.muted;
+            continue;
+          }
+        }
+        ctx.globalAlpha = level ? 0.9 : 0.6;
+        dot(p, (level ? 1.9 : 1.4) * p.s);
+      }
+    }
+
+    // The descent: along each layer, then straight down to the next.
+    const route: { x: number; y: number }[] = [];
+    for (let level = 2; level >= 0; level--) for (const i of result.paths[level]) route.push(spots[level].get(i)!);
+    const shown = progress * (route.length - 1);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colours.heat;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = colours.heat;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(route[0].x, route[0].y);
+    let head = route[0];
+    for (let i = 1; i <= Math.ceil(shown); i++) {
+      const part = Math.min(1, shown - i + 1), a = route[i - 1], b = route[i];
+      head = { x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part };
+      ctx.lineTo(head.x, head.y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = colours.glow;
+    for (let i = 0; i <= shown; i++) dot(route[i], 3);
+    if (progress < 1) dot(head, 4);
+
+    // The query and its ten nearest neighbours
+    const q = project(query.x, HEIGHTS[0], query.z);
+    if (progress === 1) {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = colours.glow;
+      ctx.beginPath();
+      for (const i of result.found) {
+        const p = spots[0].get(i)!;
+        ctx.moveTo(q.x, q.y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      for (const i of result.found) dot(spots[0].get(i)!, 3);
+    }
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = colours.ink;
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 9, 0, Math.PI * 2);
+    ctx.stroke();
+
+    labels.forEach((el, i) => {
+      const p = at(i, 0);
+      el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, 12px)`;
+      el.classList.toggle('near', result.found.includes(i));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = colours.ink;
+      dot(p, 3.5);
+    });
+  }
+
+  function solve() {
+    result = searchIndex(index, query, { ef: 16 });
+    stats.textContent = `Found its 10 nearest by checking ${result.distances} of ${COUNT} points, with ${Math.round(result.recall * 100)}% recall.`;
+  }
+
+  function aim(x: number, z: number, jump = false) {
+    target.x = x;
+    target.z = z;
+    if (still || jump) {
+      query.x = x;
+      query.z = z;
+      progress = still ? 1 : 0;
+      solve();
+      if (still) draw();
+    }
+  }
+
+  let visible = true, frame = 0, last = 0, clock = 0, tourAt = 2.6;
+  function tick(now: number) {
+    frame = 0;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    clock += dt;
+    yaw = Math.sin(clock * 0.16) * SWAY + LEAN;
+    progress = Math.min(1, progress + dt / 0.9);
+    const dx = target.x - query.x, dz = target.z - query.z;
+    if (Math.hypot(dx, dz) > 0.002) {
+      const ease = 1 - Math.exp(-dt * 12);
+      query.x += dx * ease;
+      query.z += dz * ease;
+      solve();
+    }
+    if (!held && clock > tourAt) {
+      tour = (tour + 1) % labels.length;
+      aim(slots[tour][0] + 0.06, slots[tour][1] - 0.05, true);
+      tourAt = clock + 3.4;
+    }
+    draw();
+    schedule();
+  }
+  function schedule() {
+    if (!still && visible && !document.hidden && !frame) frame = requestAnimationFrame(tick);
+  }
+
+  // Listen on the whole hero, so the query also follows the cursor over the text.
+  const hero = scene.parentElement!;
+  hero.addEventListener('pointermove', (e) => {
+    const box = scene.getBoundingClientRect();
+    const p = unproject(e.clientX - box.left, e.clientY - box.top);
+    held = true;
+    progress = 1;
+    aim(p.x, p.z);
+  });
+  hero.addEventListener('pointerdown', (e) => {
+    const box = scene.getBoundingClientRect();
+    const p = unproject(e.clientX - box.left, e.clientY - box.top);
+    aim(p.x, p.z, true);
+  });
+  const release = () => { held = false; tourAt = clock + 2.5; };
+  hero.addEventListener('pointerleave', release);
+  labels.forEach((el, i) => {
+    el.addEventListener('focus', () => { held = true; aim(slots[i][0], slots[i][1], true); });
+    el.addEventListener('blur', release);
+  });
+
+  readColours();
+  resize();
+  solve();
+  draw();
+  scene.classList.add('ready');
+  new ResizeObserver(() => { resize(); draw(); }).observe(scene);
+  new MutationObserver(() => { readColours(); draw(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }).observe(scene);
+  document.addEventListener('visibilitychange', schedule);
+  document.fonts?.ready.then(draw);
+  schedule();
+</script>
+
+<style>
+  .scene { position: absolute; inset: 0; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  ul { margin: 0; padding: 0; list-style: none; opacity: 0; }
+  .ready ul { opacity: 1; transition: opacity 0.6s; }
+  li a { position: absolute; top: 0; left: 0; padding: 0.15rem 0.45rem; border-radius: 5px; font-size: 0.875rem; font-weight: 550; line-height: 1.3; white-space: nowrap; text-decoration: none; background: color-mix(in srgb, var(--bg) 72%, transparent); transition: background 0.2s, color 0.2s; }
+  li a.near { background: var(--heat); color: var(--on-heat); }
+  .readout { position: absolute; right: var(--gutter); bottom: 1.25rem; margin: 0; font-size: 0.875rem; color: var(--muted); pointer-events: none; }
+  .how { color: var(--ink); }
+  @media (max-width: 1000px) {
+    li a { font-size: 0.75rem; }
+    .readout { left: var(--gutter); min-height: 3.2em; }
+  }
+  /* Little room on phones: name only what the query has found. */
+  @media (max-width: 700px) {
+    li a:not(.near) { opacity: 0; pointer-events: none; }
+  }
+</style>

@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroIndex from '../components/HeroIndex.astro';
+import WritingList from '../components/WritingList.astro';
+import Fleet from '../components/instruments/Fleet.astro';
+import Autoscale from '../components/instruments/Autoscale.astro';
+import Bisect from '../components/instruments/Bisect.astro';
+import Encodings from '../components/instruments/Encodings.astro';
+import Packing from '../components/instruments/Packing.astro';
+import Heatmap from '../components/instruments/Heatmap.astro';
+import { getWriting } from '../lib/writing.js';
+import { me, links, work, leadership, experience } from '../data/profile.js';
+
+const years = Math.floor((Date.now() - Date.parse(me.careerStart)) / (365.25 * 24 * 3600 * 1000));
+const instruments = { autoscaling: Autoscale, perfservice: Fleet, 'perf-sentry': Bisect, quantization: Encodings, sizing: Packing, featurebench: Heatmap };
+---
+
+<Base
+  title="Shaharuk Shaikh, Staff Engineer"
+  description="Staff Engineer working on distributed databases, vector search, autoscaling and the platforms behind them. Based in Pune, India."
+  type="profile"
+>
+  <section class="hero">
+    <HeroIndex />
+    <div class="intro">
+      <div class="identity">
+        <h1>{me.name}</h1>
+        <p><strong>{me.role}</strong> at <strong>{me.company}</strong></p>
+        <p>{me.focus}</p>
+        <p>{years}+ years of experience, based in {me.location}</p>
+      </div>
+      <p class="headline">I shape how distributed databases scale, and build the platforms that prove it.</p>
+      <p>
+        I work across teams on vector search, autoscaling and capacity planning, and build the automation
+        behind those decisions, from a multi-cloud benchmarking platform to an AI agent that hunts regressions.
+      </p>
+      <p class="actions">
+        <a class="button" href="#work">See my work</a>
+        <a href={links.github}>GitHub</a>
+        <a href={links.linkedin}>LinkedIn</a>
+      </p>
+    </div>
+  </section>
+
+  <section id="work" class="wrap">
+    <h2 class="section-title">Selected work</h2>
+    <div class="projects">
+      {work.map((w) => {
+        const Instrument = instruments[w.id];
+        return (
+          <article id={w.id} class:list={{ half: w.half }}>
+            <div class="story">
+              <h3>{w.title}</h3>
+              <p class="summary">{w.summary}</p>
+              {w.body.map((p) => <p>{p}</p>)}
+              <p class:list={['outcome', { plain: !w.result }]}>{w.result && <strong>{w.result}</strong>} <span>{w.resultNote}</span></p>
+              <ul class="stack" aria-label="Built with">{w.stack.map((t) => <li>{t}</li>)}</ul>
+              {w.links.length > 0 && <p class="refs">{w.links.map((l) => <a href={l.href}>{l.label}</a>)}</p>}
+            </div>
+            <div class="instrument"><Instrument /></div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <section id="leadership" class="wrap">
+    <h2 class="section-title">How I lead</h2>
+    <dl>
+      {leadership.map((l) => <div><dt>{l.title}</dt><dd>{l.body}</dd></div>)}
+    </dl>
+  </section>
+
+  <section id="experience" class="wrap">
+    <h2 class="section-title">Experience</h2>
+    <div class="focus-list">
+      {experience.map((e) => (
+        <div class="row">
+          <span class="years">{e.years}</span>
+          <div>
+            <h3>{e.org}</h3>
+            <p class="note">{e.role}</p>
+            <p>{e.body}</p>
+            <ul class="stack" aria-label="Worked with">{e.stack.map((t) => <li>{t}</li>)}</ul>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="writing" class="wrap">
+    <h2 class="section-title">Writing</h2>
+    <div class="focus-list"><WritingList items={await getWriting()} /></div>
+  </section>
+</Base>
+
+<style>
+  .hero { position: relative; display: grid; align-items: center; min-height: max(38rem, calc(100svh - 4rem)); border-bottom: 1px solid var(--line); }
+  .intro { position: relative; width: min(100%, 78rem); margin-inline: auto; padding: 2.5rem var(--gutter) 4.5rem; pointer-events: none; }
+  .intro > * { max-width: 33rem; }
+  .intro a { pointer-events: auto; }
+  .identity { padding-left: 1.1rem; border-left: 3px solid var(--heat); }
+  h1 { font-size: clamp(1.5rem, 2.2vw, 1.875rem); font-weight: 650; line-height: 1.2; letter-spacing: -0.025em; }
+  .intro .identity p { margin: 0.25rem 0 0; font-size: 1.0625rem; line-height: 1.45; color: var(--muted); }
+  .identity strong { font-weight: 600; color: var(--ink); }
+  .intro .headline { margin-top: 2.25rem; color: var(--ink); font-size: clamp(2.3rem, 4vw, 3.4rem); font-weight: 600; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+  .intro p { margin: 1.75rem 0 0; color: var(--soft); font-size: 1.125rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; }
+  .actions a:not(.button) { color: var(--ink); }
+
+  .projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  article { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; transition: border-color 0.25s; }
+  article:hover, article:target { border-color: var(--edge); }
+  .story { padding: clamp(1.5rem, 3vw, 2.5rem); }
+  .instrument { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; padding: clamp(1.25rem, 3vw, 2.5rem); background: var(--well); border-left: 1px solid var(--line); }
+  /* Halves share a row, instrument on top. */
+  article.half { grid-column: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  article.half .instrument { order: -1; min-height: 27rem; border-left: 0; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.625rem; letter-spacing: -0.025em; }
+  .story p { margin: 0.9rem 0 0; color: var(--soft); }
+  .story .summary { margin-top: 0.4rem; color: var(--ink); font-size: 1.125rem; line-height: 1.45; }
+  .story .outcome { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin-top: 1.5rem; font-size: 0.875rem; line-height: 1.45; color: var(--muted); }
+  .story .plain { display: block; }
+  .outcome strong { font-size: 2.5rem; line-height: 1; font-weight: 600; letter-spacing: -0.04em; color: var(--heat); }
+  .refs { display: flex; gap: 1.5rem; }
+  .refs a { color: var(--ink); }
+
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem clamp(2rem, 6vw, 6rem); margin: 0; }
+  dt { font-size: clamp(1.375rem, 2.4vw, 1.875rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; }
+  dd { margin: 0.7rem 0 0; max-width: 32rem; color: var(--soft); font-size: 1.0625rem; }
+
+  @media (max-width: 1000px) {
+    .hero { display: flex; flex-direction: column-reverse; min-height: 0; }
+    .hero :global(.scene) { position: relative; inset: auto; width: 100%; height: min(34rem, 125vw); }
+    .intro { padding-block: 3rem 1rem; }
+    article, article.half { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
+    .instrument { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 700px) {
+    dl { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    article.half .instrument { min-height: 0; }
+  }
+</style>

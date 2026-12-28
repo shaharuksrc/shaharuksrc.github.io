@@ -1,0 +1,78 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPosts, getWriting, formatDate } from '../../lib/writing.js';
+import { work } from '../../data/profile.js';
+
+export async function getStaticPaths() {
+  return (await getPosts()).map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { title, summary, date, tags, draft } = post.data;
+const { Content } = await render(post);
+
+// Related reading is whatever shares the most tags.
+const candidates = [
+  ...work.map((w) => ({ title: w.title, href: `/#${w.id}`, tags: w.tags })),
+  ...(await getWriting()).filter((w) => w.id !== post.id),
+];
+const related = candidates
+  .map((c) => ({ ...c, shared: c.tags.filter((t) => tags.includes(t)).length }))
+  .filter((c) => c.shared > 0)
+  .sort((a, b) => b.shared - a.shared)
+  .slice(0, 3);
+---
+
+<Base title={`${title}, Shaharuk Shaikh`} description={summary} type="article">
+  <article class="wrap">
+    <h1>{title}</h1>
+    <aside>
+      <p><time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time></p>
+      {draft && <p class="draft">Draft, not published</p>}
+      {related.length > 0 && (
+        <nav aria-label="Related">
+          <p>Related</p>
+          <ul>{related.map((r) => <li><a href={r.href}>{r.title}</a></li>)}</ul>
+        </nav>
+      )}
+    </aside>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+
+<style>
+  article { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 0 2rem; }
+  h1 { grid-column: 1 / -1; padding: clamp(3rem, 7vw, 6rem) 0 clamp(2rem, 4vw, 3.5rem); font-size: clamp(2.4rem, 5.6vw, 4.5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; border-bottom: 1px solid var(--line); }
+  aside { align-self: start; position: sticky; top: 5rem; padding: 2.25rem 0; color: var(--muted); font-size: 0.9375rem; }
+  aside p { margin: 0; }
+  .draft { color: var(--ink); }
+  aside nav { margin-top: 1.75rem; }
+  ul { margin: 0.35rem 0 0; padding: 0; list-style: none; }
+  li { margin-top: 0.35rem; }
+  li a { color: var(--ink); }
+  .prose { min-width: 0; padding: 2rem 0 1rem; color: var(--soft); font-size: 1.125rem; line-height: 1.7; }
+  .prose :global(> *) { max-width: 42rem; margin: 0 0 1.35rem; }
+  .prose :global(h2) { padding: 0; margin: 3rem 0 0.9rem; font-size: 1.625rem; color: var(--ink); letter-spacing: -0.02em; }
+  .prose :global(strong), .prose :global(a) { color: var(--ink); }
+  .prose :global(li + li) { margin-top: 0.5rem; }
+  .prose :global(table) { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+  .prose :global(th), .prose :global(td) { padding: 0.6rem 1rem 0.6rem 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .prose :global(th) { color: var(--muted); font-weight: 500; }
+  .prose :global(td:first-child) { color: var(--ink); }
+  .prose :global(code) { font: 0.875em/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .prose :global(:not(pre) > code) { padding: 0.1em 0.35em; border-radius: 4px; background: var(--raised); color: var(--ink); }
+  .prose :global(pre) { padding: 1.1rem 1.25rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .prose :global(pre code), .prose :global(pre span) { color: light-dark(var(--shiki-light), var(--shiki-dark)); }
+
+  @media (max-width: 1000px) {
+    article { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; padding-bottom: 0; }
+    aside nav { display: none; }
+    .prose { padding-top: 1.25rem; }
+  }
+  @media (max-width: 700px) {
+    .prose { font-size: 1.0625rem; }
+    .prose :global(th), .prose :global(td) { padding-right: 0.6rem; }
+  }
+</style>

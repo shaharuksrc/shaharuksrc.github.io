@@ -1,0 +1,35 @@
+---
+// FeatureBench: one row per feature, one column per build. Generated data;
+// row names are the microbenchmark categories from the public Yugabyte post.
+import { random } from '../../lib/hnsw.js';
+const rand = random(3);
+const rows = ['Scan', 'Write', 'Aggregates', 'Bulk load', 'Index scan', 'Joins', 'Order by', 'Locking'];
+const COLS = 22;
+const cells = rows.map((_, r) => Array.from({ length: COLS }, (_, c) => {
+  const slow = (r === 4 && c >= 9 && c <= 13) || (r === 7 && c >= 17);
+  return slow ? 72 + rand() * 28 : rand() * 5;
+}));
+---
+
+<figure class="heatmap">
+  <div class="grid" aria-hidden="true">
+    {rows.map((name, r) => (
+      <><span>{name}</span>{cells[r].map((v, c) => <i style={`--v:${v.toFixed(0)}%;--c:${c}`}></i>)}</>
+    ))}
+  </div>
+  <figcaption><span class="key hot-key">Slower than the last good build</span><span class="note">Sample data</span></figcaption>
+</figure>
+
+<script>
+  new IntersectionObserver(([e], seen) => { if (e.isIntersecting) { e.target.classList.add('on'); seen.disconnect(); } }, { threshold: 0.5 })
+    .observe(document.querySelector('.heatmap')!);
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: 5.2rem repeat(22, 1fr); gap: 3px; align-items: center; }
+  span { font-size: 0.8125rem; color: var(--muted); }
+  i { height: 22px; border-radius: 2px; background: var(--raised); transition: background 0.4s calc(var(--c) * 60ms); }
+  .on i { background: color-mix(in oklab, var(--heat) var(--v), var(--raised)); }
+  .hot-key { --key: var(--heat); }
+  @media (max-width: 700px) { .grid { gap: 2px; } }
+</style>

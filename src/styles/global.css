@@ -1,0 +1,69 @@
+@import '@fontsource-variable/schibsted-grotesk';
+
+/* Dark is the default; light applies only when the visitor picks it. See DESIGN.md. */
+:root {
+  color-scheme: dark;
+  --bg: light-dark(#f7f8f9, #0a0b0e);
+  --surface: light-dark(#ffffff, #111318);
+  --raised: light-dark(#e8eaee, #22262e);
+  --ink: light-dark(#14171d, #f3f5f8);
+  --soft: light-dark(#3d4450, #c0c6d1);
+  --muted: light-dark(#5f6775, #8e96a5);
+  --line: light-dark(#dcdfe5, #22262e);
+  --edge: light-dark(#c3c8d1, #3a404c);
+  --well: light-dark(#f1f3f5, #0c0e12);
+  --heat: light-dark(#d93d08, #ff6a2b);
+  --glow: light-dark(#b45309, #ffb45c);
+  --on-heat: light-dark(#ffffff, #160800);
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+}
+:root[data-theme='light'] { color-scheme: light; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.6 'Schibsted Grotesk Variable', system-ui, sans-serif;
+}
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: var(--heat); text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--heat); outline-offset: 4px; border-radius: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
+
+.wrap { max-width: 78rem; margin-inline: auto; padding-inline: var(--gutter); }
+.section-title { padding: clamp(5rem, 10vw, 9rem) 0 2.5rem; font-size: clamp(2.25rem, 5vw, 4rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+h3, .title { font-size: 1.375rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
+
+.button { display: inline-block; padding: 0.6rem 1.1rem; border-radius: 8px; background: var(--heat); color: var(--on-heat); font-weight: 600; text-decoration: none; transition: background 0.2s; }
+.button:hover { background: var(--glow); }
+nav .button { padding: 0.35rem 0.9rem; }
+
+.stack { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+.stack li { padding: 0.15rem 0.6rem; border-radius: 5px; background: var(--raised); color: var(--soft); font-size: 0.8125rem; }
+
+/* Rows for experience and writing. Pointing at one quiets the others. */
+.row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 0.35rem 2rem; padding: 1.75rem 0; border-top: 1px solid var(--line); transition: opacity 0.25s; }
+.row time, .years { color: var(--muted); font-size: 0.9375rem; line-height: 1.85; }
+.row p { margin: 0.4rem 0 0; max-width: 44rem; color: var(--soft); }
+.row .note { color: var(--muted); font-size: 0.9375rem; }
+@media (hover: hover) {
+  .focus-list:hover .row:not(:hover) { opacity: 0.4; }
+}
+
+/* Shared by the project instruments. */
+figure { margin: 0; }
+figcaption, .key-row { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: 0.8125rem; color: var(--muted); }
+figcaption { margin-top: 1.25rem; }
+.key::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; border-radius: 2px; background: var(--key); }
+
+@media (max-width: 700px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+}

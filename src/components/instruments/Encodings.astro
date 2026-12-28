@@ -1,0 +1,59 @@
+---
+// Real figures from yugabyte-db PRs #33808 and #33809. One block is 32 bytes of coordinates.
+const encodings = [
+  { id: 'float32', name: 'float32', hot: 96, cold: 0, read: '3,072', size: '3.19 GB', speed: 'Baseline' },
+  { id: 'float16', name: 'float16', hot: 48, cold: 0, read: '1,536', size: '1.65 GB', speed: '+20.6%' },
+  { id: 'int8', name: 'int8 + rerank', hot: 24, cold: 48, read: '768', size: '2.42 GB', speed: '+32.8%' },
+];
+const initial = encodings[2];
+---
+
+<figure class="encodings" data-encodings={JSON.stringify(encodings)}>
+  <fieldset>
+    <legend>Store each vector as</legend>
+    {encodings.map((e) => <label><input type="radio" name="encoding" value={e.id} checked={e === initial} /><span>{e.name}</span></label>)}
+  </fieldset>
+  <div class="blocks" aria-hidden="true">
+    {Array.from({ length: 96 }, (_, i) => <i class={i < initial.hot ? 'hot' : i < initial.hot + initial.cold ? 'cold' : ''} style={`--i:${i}`}></i>)}
+  </div>
+  <p class="key-row"><span class="key hot-key">Read at every step</span><span class="key cold-key">Read only to rerank</span></p>
+  <dl aria-live="polite">
+    <div><dt>Coordinate bytes per step</dt><dd data-field="read">{initial.read}</dd></div>
+    <div><dt>Index size</dt><dd data-field="size">{initial.size}</dd></div>
+    <div><dt>Throughput</dt><dd data-field="speed">{initial.speed}</dd></div>
+  </dl>
+  <figcaption><span class="note">Measured: 1M vectors, 768 dimensions, k=100, ef_search 200, 30 clients, RF1</span></figcaption>
+</figure>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.encodings')!;
+  const encodings = JSON.parse(root.dataset.encodings!);
+  const blocks = [...root.querySelectorAll<HTMLElement>('.blocks i')];
+  root.addEventListener('change', (e) => {
+    const next = encodings.find((x: { id: string }) => x.id === (e.target as HTMLInputElement).value);
+    blocks.forEach((b, i) => { b.className = i < next.hot ? 'hot' : i < next.hot + next.cold ? 'cold' : ''; });
+    root.querySelectorAll<HTMLElement>('[data-field]').forEach((el) => { el.textContent = next[el.dataset.field!]; });
+  });
+</script>
+
+<style>
+  fieldset { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.25rem; padding: 0; border: 0; }
+  legend { margin-bottom: 0.5rem; padding: 0; font-size: 0.875rem; color: var(--muted); }
+  input { position: absolute; opacity: 0; }
+  fieldset span { display: block; padding: 0.5rem 0.9rem; border: 1px solid var(--edge); border-radius: 7px; font-size: 0.9375rem; font-weight: 550; cursor: pointer; transition: background 0.2s; }
+  fieldset span:hover { background: var(--raised); }
+  input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  input:focus-visible + span { outline: 2px solid var(--heat); outline-offset: 2px; }
+  .blocks { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; }
+  .blocks i { aspect-ratio: 1; border-radius: 2px; background: var(--raised); transition: background 0.3s calc(var(--i) * 4ms), box-shadow 0.3s calc(var(--i) * 4ms); }
+  .blocks :global(i.hot) { background: var(--heat); }
+  .blocks :global(i.cold) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--heat); }
+  .key-row { margin: 0.75rem 0 0; }
+  .hot-key { --key: var(--heat); }
+  .cold-key::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--heat); }
+  dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0 0; }
+  dt { font-size: 0.8125rem; line-height: 1.35; color: var(--muted); }
+  dd { margin: 0.15rem 0 0; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 600; letter-spacing: -0.02em; }
+  dl div { display: flex; flex-direction: column; justify-content: space-between; }
+  @media (max-width: 700px) { .blocks { grid-template-columns: repeat(16, 1fr); } }
+</style>

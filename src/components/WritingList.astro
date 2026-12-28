@@ -1,0 +1,15 @@
+---
+import { formatDate } from '../lib/writing.js';
+const { items, heading: Heading = 'h3' } = Astro.props;
+---
+
+{items.map((w) => (
+  <div class="row">
+    <time datetime={w.date.toISOString().slice(0, 10)}>{formatDate(w.date)}</time>
+    <div>
+      <Heading class="title"><a href={w.href}>{w.title}</a></Heading>
+      <p>{w.summary}</p>
+      {(w.where || w.draft) && <p class="note">{w.draft ? 'Draft, not published' : w.where}</p>}
+    </div>
+  </div>
+))}
