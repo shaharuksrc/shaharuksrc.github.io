@@ -1,0 +1,367 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>pgvector 1.0 turns on iterative scans for HNSW: what your filtered queries do now, Shaharuk Shaikh</title><meta name="description" content="pgvector 1.0 makes strict_order iterative scans the default for HNSW. On 200,000 synthetic 128-dimension rows with LIMIT 10 and default settings, every query at 0.5% selectivity returned 10 rows, but recall was 0.643 on clustered data (0.870 with no filter) and 0.994 on unclustered data (0.975 with no filter)."><link rel="canonical" href="https://shaharuksrc.github.io/writing/pgvector-1-iterative-scans/"><link rel="alternate" type="application/rss+xml" title="Shaharuk Shaikh" href="/rss.xml"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta property="og:image" content="https://shaharuksrc.github.io/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Shaharuk Shaikh, Staff Engineer at Yugabyte, beside a 3D vector index"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="article"><meta property="og:title" content="pgvector 1.0 turns on iterative scans for HNSW: what your filtered queries do now, Shaharuk Shaikh"><meta property="og:description" content="pgvector 1.0 makes strict_order iterative scans the default for HNSW. On 200,000 synthetic 128-dimension rows with LIMIT 10 and default settings, every query at 0.5% selectivity returned 10 rows, but recall was 0.643 on clustered data (0.870 with no filter) and 0.994 on unclustered data (0.975 with no filter)."><meta property="og:url" content="https://shaharuksrc.github.io/writing/pgvector-1-iterative-scans/"><script>
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
+    </script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Shaharuk Shaikh","jobTitle":"Staff Engineer","worksFor":{"@type":"Organization","name":"Yugabyte"},"url":"https://shaharuksrc.github.io/","sameAs":["https://github.com/shaharuksrc","https://www.linkedin.com/in/shaharuk-shaikh-126b93116/"]}</script><link rel="stylesheet" href="/_astro/Tags.DzhjjwMO.css"><style>article[data-astro-cid-lyyfm76h]{grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:0 2rem;display:grid}h1[data-astro-cid-lyyfm76h]{letter-spacing:-.04em;border-bottom:1px solid var(--line);grid-column:1/-1;padding:clamp(3rem,7vw,6rem) 0 clamp(2rem,4vw,3.5rem);font-size:clamp(2.4rem,5.6vw,4.5rem);font-weight:600;line-height:1.05}aside[data-astro-cid-lyyfm76h]{color:var(--muted);align-self:start;padding:2.25rem 0;font-size:.9375rem;position:sticky;top:5rem}aside[data-astro-cid-lyyfm76h] p[data-astro-cid-lyyfm76h]{margin:0}.draft[data-astro-cid-lyyfm76h]{color:var(--ink)}.prose[data-astro-cid-lyyfm76h] footer[data-astro-cid-lyyfm76h]{border-top:1px solid var(--line);padding-top:1.5rem}.prose[data-astro-cid-lyyfm76h] #references~ol{overflow-wrap:anywhere;font-size:.9375rem}aside[data-astro-cid-lyyfm76h] nav[data-astro-cid-lyyfm76h]{margin-top:1.75rem}ul[data-astro-cid-lyyfm76h]{margin:.35rem 0 0;padding:0;list-style:none}li[data-astro-cid-lyyfm76h]{margin-top:.35rem}li[data-astro-cid-lyyfm76h] a[data-astro-cid-lyyfm76h]{color:var(--ink)}.prose[data-astro-cid-lyyfm76h]{min-width:0;color:var(--soft);padding:2rem 0 1rem;font-size:1.125rem;line-height:1.7}.prose[data-astro-cid-lyyfm76h]>*{max-width:42rem;margin:0 0 1.35rem}.prose[data-astro-cid-lyyfm76h] h2{color:var(--ink);letter-spacing:-.02em;margin:3rem 0 .9rem;padding:0;font-size:1.625rem}.prose[data-astro-cid-lyyfm76h] strong,.prose[data-astro-cid-lyyfm76h] a{color:var(--ink)}.prose[data-astro-cid-lyyfm76h] li+li{margin-top:.5rem}.prose[data-astro-cid-lyyfm76h] footer[data-astro-cid-lyyfm76h] li{margin:0}.prose[data-astro-cid-lyyfm76h] table{border-collapse:collapse;width:100%;font-size:.9375rem;line-height:1.5}.prose[data-astro-cid-lyyfm76h] th,.prose[data-astro-cid-lyyfm76h] td{text-align:left;border-bottom:1px solid var(--line);padding:.6rem 1rem .6rem 0}.prose[data-astro-cid-lyyfm76h] th{color:var(--muted);font-weight:500}.prose[data-astro-cid-lyyfm76h] td:first-child{color:var(--ink)}.prose[data-astro-cid-lyyfm76h] code{font:.875em/1.6 ui-monospace,SF Mono,Menlo,Consolas,monospace}.prose[data-astro-cid-lyyfm76h] :not(pre)>code{background:var(--raised);color:var(--ink);border-radius:4px;padding:.1em .35em}.prose[data-astro-cid-lyyfm76h] pre{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:1.1rem 1.25rem;overflow-x:auto}.prose[data-astro-cid-lyyfm76h] pre code,.prose[data-astro-cid-lyyfm76h] pre span{color:light-dark(var(--shiki-light),var(--shiki-dark))}@media (width<=1000px){article[data-astro-cid-lyyfm76h]{grid-template-columns:minmax(0,1fr)}aside[data-astro-cid-lyyfm76h]{padding-bottom:0;position:static}aside[data-astro-cid-lyyfm76h] nav[data-astro-cid-lyyfm76h]{display:none}.prose[data-astro-cid-lyyfm76h]{padding-top:1.25rem}}@media (width<=700px){.prose[data-astro-cid-lyyfm76h]{font-size:1.0625rem}.prose[data-astro-cid-lyyfm76h] th,.prose[data-astro-cid-lyyfm76h] td{padding-right:.6rem}}
+</style></head><body data-astro-cid-hkbrpulz><header data-astro-cid-hkbrpulz><div class="wrap bar" data-astro-cid-hkbrpulz><a class="name" href="/" data-astro-cid-hkbrpulz>Shaharuk Shaikh</a><nav aria-label="Main" data-astro-cid-hkbrpulz><a href="/#work" data-astro-cid-hkbrpulz>Work</a><a href="/#leadership" data-astro-cid-hkbrpulz>Leadership</a><a href="/#experience" data-astro-cid-hkbrpulz>Experience</a><a href="/writing/" data-section="writing" aria-current="true" data-astro-cid-hkbrpulz>Writing</a><button type="button" id="theme" aria-label="Switch to light theme" data-astro-cid-hkbrpulz>Light</button><a class="button" href="#contact" data-astro-cid-hkbrpulz>Contact</a></nav></div></header><main data-astro-cid-hkbrpulz><article class="wrap" data-astro-cid-lyyfm76h><h1 data-astro-cid-lyyfm76h>pgvector 1.0 turns on iterative scans for HNSW: what your filtered queries do now</h1><aside data-astro-cid-lyyfm76h><p data-astro-cid-lyyfm76h><time datetime="2026-12-31" data-astro-cid-lyyfm76h>December 31, 2026</time></p><p data-astro-cid-lyyfm76h><a href="/writing/category/databases/" data-astro-cid-lyyfm76h>Databases</a>, 10 min read</p><nav aria-label="On this page" data-astro-cid-lyyfm76h><p data-astro-cid-lyyfm76h>On this page</p><ul data-astro-cid-lyyfm76h><li data-astro-cid-lyyfm76h><a href="#key-points" data-astro-cid-lyyfm76h>Key points</a></li><li data-astro-cid-lyyfm76h><a href="#what-changed-in-10" data-astro-cid-lyyfm76h>What changed in 1.0</a></li><li data-astro-cid-lyyfm76h><a href="#how-the-scan-continues-and-what-stops-it" data-astro-cid-lyyfm76h>How the scan continues, and what stops it</a></li><li data-astro-cid-lyyfm76h><a href="#rows-returned-follow-selectivity-times-tuples-visited" data-astro-cid-lyyfm76h>Rows returned follow selectivity times tuples visited</a></li><li data-astro-cid-lyyfm76h><a href="#at-4-mb-of-work_mem-raising-one-limit-does-almost-nothing" data-astro-cid-lyyfm76h>At 4 MB of work_mem, raising one limit does almost nothing</a></li><li data-astro-cid-lyyfm76h><a href="#recall-at-the-new-default-depends-on-the-data" data-astro-cid-lyyfm76h>Recall at the new default depends on the data</a></li><li data-astro-cid-lyyfm76h><a href="#the-planner-doesnt-price-the-extra-work" data-astro-cid-lyyfm76h>The planner doesn’t price the extra work</a></li><li data-astro-cid-lyyfm76h><a href="#filters-tied-to-distance-break-the-arithmetic" data-astro-cid-lyyfm76h>Filters tied to distance break the arithmetic</a></li><li data-astro-cid-lyyfm76h><a href="#a-partial-index-did-the-least-work-at-10-and-1" data-astro-cid-lyyfm76h>A partial index did the least work at 10% and 1%</a></li><li data-astro-cid-lyyfm76h><a href="#what-these-tests-dont-show" data-astro-cid-lyyfm76h>What these tests don’t show</a></li><li data-astro-cid-lyyfm76h><a href="#checklist-for-the-upgrade" data-astro-cid-lyyfm76h>Checklist for the upgrade</a></li><li data-astro-cid-lyyfm76h><a href="#references" data-astro-cid-lyyfm76h>References</a></li></ul></nav><nav aria-label="Related" data-astro-cid-lyyfm76h><p data-astro-cid-lyyfm76h>Related</p><ul data-astro-cid-lyyfm76h><li data-astro-cid-lyyfm76h><a href="/#quantization" data-astro-cid-lyyfm76h>Vector index quantization</a></li><li data-astro-cid-lyyfm76h><a href="https://www.yugabyte.com/blog/testing-distributed-postgresql/" data-astro-cid-lyyfm76h>How We Test Distributed PostgreSQL Performance and Scalability</a></li></ul></nav></aside><div class="prose" data-astro-cid-lyyfm76h><p>pgvector 1.0 turns on iterative scans for HNSW by default, so a filtered query on that index now fills its <code>LIMIT</code> unless the filter is very selective or tied to distance. On 200,000 synthetic rows of 128 dimensions, with <code>ef_search</code> 40, <code>LIMIT 10</code>, the HNSW plan forced and a filter unrelated to distance, every query returned 10 rows down to 0.2% selectivity. Recall and cost need their own check. At 0.5%, recall was 0.643 on clustered data (0.870 with no filter) and 0.994 on unclustered data (0.975 with no filter).</p>
+<h2 id="key-points">Key points</h2>
+<ul>
+<li>pgvector 1.0.0 changes <code>hnsw.iterative_scan</code> from <code>off</code> to <code>strict_order</code>, for HNSW only. With <code>LIMIT 10</code> at 0.5% selectivity on 200,000 synthetic rows, that raised recall from 0.019 to 0.643 (clustered) and from 0.029 to 0.994 (unclustered), for about 20 times the buffer accesses.</li>
+<li>For a filter unrelated to distance, about half of queries return fewer than <code>LIMIT</code> rows at a selectivity near <code>LIMIT / 20,000</code> (0.05% for <code>LIMIT 10</code> at default settings).</li>
+<li>On the clustered data, a filter on the cluster farthest from the query (a deliberate worst case, about 0.5% of rows) returned 3.89 of 10 rows on average, at 0.017 recall.</li>
+<li>At the default <code>work_mem</code> of 4 MB, raising <code>hnsw.max_scan_tuples</code> fourfold on its own moved the stopping point by 6% or less.</li>
+<li>The planner’s HNSW cost ignores the scan mode. At 0.5% selectivity it chose HNSW, which made about 20 times the buffer accesses of exact search through a B-tree on the filter column.</li>
+</ul>
+<h2 id="what-changed-in-10">What changed in 1.0</h2>
+<p>An HNSW scan collects <code>ef_search</code> candidates, and Postgres applies the <code>WHERE</code> clause afterwards. With iterative scans off, a filter that keeps a share <code>s</code> of the rows leaves about <code>ef_search x s</code> of them, as <a href="https://dev.to/ji_ai/pgvector-hnsw-filtering-returned-0-rows-for-52-of-my-400-queries-ghp">ji_ai’s post</a> also works out. At the default of 40 and 1% selectivity, that is 0.4 rows on average.</p>
+<p>The <a href="https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md">1.0.0 changelog</a> enables iterative scans for HNSW, and the <a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/src/hnsw.c">source</a> sets the mode to <code>strict_order</code>.</p>
+<h2 id="how-the-scan-continues-and-what-stops-it">How the scan continues, and what stops it</h2>
+<p>The logic is in <a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/src/hnswscan.c"><code>hnswscan.c</code></a>. The first pass searches layer 0 and keeps the rejected candidates in a heap. When the batch is used up, the scan takes up to <code>ef_search</code> of the nearest rejected candidates as new entry points and searches again, with the same visited set.</p>
+<p>It checks two limits, and only when a batch runs out:</p>
+<ul>
+<li>the tuples visited, against <code>hnsw.max_scan_tuples</code> (default 20,000)</li>
+<li>the memory allocated, against <code>work_mem</code> times <code>hnsw.scan_mem_multiplier</code> (default 1), as the <a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/README.md">README</a> describes</li>
+</ul>
+<p>Reaching a limit ends exploration, not output. The scan still hands back the candidates left in the heap, nearest first.</p>
+<p>In <code>strict_order</code>, a candidate closer than the last one the index scan handed to the executor is skipped, even if the filter rejected that last one. This keeps the output sorted and loses the row. The skip happens before the filter, so “Rows Removed by Filter” doesn’t count it.</p>
+<h2 id="rows-returned-follow-selectivity-times-tuples-visited">Rows returned follow selectivity times tuples visited</h2>
+<p>I ran PostgreSQL 19.0 and pgvector 1.0.0 in a container with 4 CPUs and 2 GB on a laptop, with default HNSW build options and L2 distance. <code>shared_buffers</code> was 512 MB, parallel query and JIT were off, and <code>work_mem</code> and <code>random_page_cost</code> were at their defaults. Both datasets have the same shape:</p>
+<ul>
+<li><strong>Clustered:</strong> 200 Gaussian clusters of about 1,000 rows, with independent noise in all 128 dimensions.</li>
+<li><strong>Unclustered:</strong> 16 latent dimensions mapped to 128, plus a little noise.</li>
+</ul>
+<p>The filter column <code>u</code> is a random permutation with a B-tree on it, so <code>u &lt; 1000</code> matches exactly 1,000 rows. “Exact search” means <code>ORDER BY distance + 0</code>, which the vector index can’t serve. At 10% selectivity and below it ran as a bitmap scan on <code>u</code>.</p>
+<p>This table has the HNSW plan forced and covers 100 held-out queries. “Off” is the mode switched off on 1.0.0, not a run of 0.8. A short result has fewer than 10 rows. Paired values are clustered / unclustered throughout.</p>
+<table>
+<thead>
+<tr>
+<th>Selectivity</th>
+<th>Off: mean rows</th>
+<th>Default: mean rows</th>
+<th>Default: short results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10%</td>
+<td>4.15 / 4.33</td>
+<td>10.00 / 10.00</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>1%</td>
+<td>0.35 / 0.54</td>
+<td>10.00 / 10.00</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>0.2%</td>
+<td>0.08 / 0.11</td>
+<td>10.00 / 10.00</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>0.1%</td>
+<td>0.07 / 0.07</td>
+<td>9.97 / 10.00</td>
+<td>1 / 0</td>
+</tr>
+<tr>
+<td>0.05%</td>
+<td>0.05 / 0.02</td>
+<td>8.40 / 8.98</td>
+<td>53 / 39</td>
+</tr>
+<tr>
+<td>0.02%</td>
+<td>0.01 / 0.01</td>
+<td>2.75 / 3.80</td>
+<td>100 / 100</td>
+</tr>
+</tbody>
+</table>
+<p>These queries share the same matching rows. With separate rows for each query, 46 and 56 results were short at 0.05%, so don’t read the difference between the datasets as real. Unforced, the planner chose exact search at 0.3% and below, and every result was full.</p>
+<p>If the scan visits <code>T</code> tuples before it stops, an independent filter should leave about <code>s x T</code> matches. <a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/test/t/043_hnsw_iterative_scan.pl">pgvector’s own test</a> uses this scaling, and ji_ai worked out the 0.05% case. With separate matching rows and <code>LIMIT 100</code>, my counts agreed to within about 11%.</p>
+<h2 id="at-4-mb-of-work_mem-raising-one-limit-does-almost-nothing">At 4 MB of work_mem, raising one limit does almost nothing</h2>
+<p>To find <code>T</code>, I used a filter that matches nothing, so the scan runs until a limit stops it. “Rows Removed by Filter” in relaxed mode then approximates the tuples visited. These are means over 20 queries.</p>
+<table>
+<thead>
+<tr>
+<th><code>max_scan_tuples</code></th>
+<th><code>scan_mem_multiplier</code></th>
+<th>Clustered</th>
+<th>Unclustered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20,000</td>
+<td>1</td>
+<td>20,257</td>
+<td>20,142</td>
+</tr>
+<tr>
+<td>20,000</td>
+<td>4</td>
+<td>20,257</td>
+<td>20,142</td>
+</tr>
+<tr>
+<td>80,000</td>
+<td>1</td>
+<td>21,461</td>
+<td>20,651</td>
+</tr>
+<tr>
+<td>80,000</td>
+<td>4</td>
+<td>80,075</td>
+<td>80,054</td>
+</tr>
+</tbody>
+</table>
+<p>In 2024 Andrew Kane <a href="https://github.com/pgvector/pgvector/issues/678">proposed 20,000</a> as clearer than no limit, and noted that it was “right around where search will end with the default <code>work_mem</code>”. Omkar Palika’s <a href="https://github.com/OmkarPalika/pgvector-filtered-recall">benchmark</a> found the same interaction in recall, on pgvector 0.8.6.</p>
+<p>Raising both limits fourfold filled every result at 0.05% selectivity, and recall rose from 0.446 to 0.774 (clustered) and from 0.731 to 0.998 (unclustered). It took about 112,000 buffer accesses per query, against 103 for exact search.</p>
+<h2 id="recall-at-the-new-default-depends-on-the-data">Recall at the new default depends on the data</h2>
+<p>Recall here is the share of the true top 10 that came back, with HNSW forced.</p>
+<table>
+<thead>
+<tr>
+<th>Selectivity</th>
+<th>Clustered: off</th>
+<th>Strict</th>
+<th>Relaxed</th>
+<th>Unclustered: off</th>
+<th>Strict</th>
+<th>Relaxed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100%</td>
+<td>0.870</td>
+<td>0.870</td>
+<td>0.870</td>
+<td>0.975</td>
+<td>0.975</td>
+<td>0.975</td>
+</tr>
+<tr>
+<td>10%</td>
+<td>0.380</td>
+<td>0.873</td>
+<td>0.931</td>
+<td>0.433</td>
+<td>0.948</td>
+<td>0.985</td>
+</tr>
+<tr>
+<td>1%</td>
+<td>0.031</td>
+<td>0.835</td>
+<td>0.939</td>
+<td>0.054</td>
+<td>0.991</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>0.5%</td>
+<td>0.019</td>
+<td>0.643</td>
+<td>0.831</td>
+<td>0.029</td>
+<td>0.994</td>
+<td>0.997</td>
+</tr>
+<tr>
+<td>0.1%</td>
+<td>0.007</td>
+<td>0.513</td>
+<td>0.579</td>
+<td>0.007</td>
+<td>0.902</td>
+<td>0.903</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>LIMIT 100</code> at 1% selectivity every query returned 100 rows, but strict recall was only 0.527 (clustered) and 0.930 (unclustered).</p>
+<p>For 9 of the 100 clustered queries, the unfiltered search found no true neighbour at all. At 1% selectivity those 9 averaged 0.011 recall with strict and 0.867 with relaxed. A likely cause, which I didn’t trace, is a first batch from the wrong region, after which strict skips the closer rows. They don’t explain the whole drop: at 0.5% the other 91 still averaged 0.691 with strict.</p>
+<p><a href="https://dev.to/ahsanfarooq210/hybrid-search-and-reranking-for-rag-find-the-half-that-does-nothing-4dpj">Ahsan Farooq</a> and <a href="https://jaesolshin.com/posts/pgvector-1-0-pg-vectorsearch-0-3/">Jaesol Shin</a> also measured strict below relaxed at 1% selectivity on 1.0.0, on different data.</p>
+<h2 id="the-planner-doesnt-price-the-extra-work">The planner doesn’t price the extra work</h2>
+<p>The HNSW cost function reads <code>ef_search</code>, <code>m</code> and the tuple count, but not the scan mode or the limits. <a href="https://github.com/pgvector/pgvector/issues/1071">Issue #1071</a> had already reported equal estimates across modes. I found zero difference over 1,100 query and filter pairs on each dataset.</p>
+<p>This is what the planner chose with no plan type forced. Costs are from the clustered data, and the unclustered choices were the same.</p>
+<table>
+<thead>
+<tr>
+<th>Selectivity</th>
+<th>HNSW cost</th>
+<th>Exact cost</th>
+<th>Chosen</th>
+<th>HNSW buffers, default mode</th>
+<th>Exact buffers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2%</td>
+<td>665</td>
+<td>8,907</td>
+<td>HNSW</td>
+<td>3,822 / 8,763</td>
+<td>3,520</td>
+</tr>
+<tr>
+<td>1%</td>
+<td>989</td>
+<td>5,701</td>
+<td>HNSW</td>
+<td>7,499 / 14,626</td>
+<td>1,877</td>
+</tr>
+<tr>
+<td>0.5%</td>
+<td>1,672</td>
+<td>3,267</td>
+<td>HNSW</td>
+<td>19,074 / 21,888</td>
+<td>974</td>
+</tr>
+<tr>
+<td>0.3%</td>
+<td>2,589</td>
+<td>2,093</td>
+<td>Bitmap</td>
+<td>24,651 / 24,990 (forced)</td>
+<td>595</td>
+</tr>
+</tbody>
+</table>
+<p>Buffers are mean accesses per query and count repeat visits to a page. A clustered scan that ran to the limit averaged about 42,600, more than the 34,609 pages of the index and table together. The ratios therefore don’t predict disk reads.</p>
+<p>At 0.5% the default made 19.6 and 22.5 times the accesses of exact search, and 20.7 and 18.5 times those of the same scan with the mode off. By mean, exact search became cheaper between 3% and 2% on clustered data (between 2% and 1% by median) and between 5% and 3% on unclustered data. The planner switched later, with cached data and <code>random_page_cost</code> at 4. <a href="https://arxiv.org/html/2602.11443v1">Amanbayev et al.</a> report the same tendency to favour approximate index scans.</p>
+<p>Time agreed on direction. At 0.5% the default took 27 times as long as exact search on clustered data (range 25 to 29) and 38 times on unclustered (36 to 43). These are medians over 20 queries, then over 5 rounds, with a warm cache in the same container.</p>
+<p><code>EXPLAIN (SETTINGS)</code> prints <code>hnsw.iterative_scan</code> only when it differs from the default, so a plan from 1.0.0 doesn’t show that strict mode is on.</p>
+<h2 id="filters-tied-to-distance-break-the-arithmetic">Filters tied to distance break the arithmetic</h2>
+<p>On the clustered data I also filtered by cluster, which matches about 0.5% of rows. An independent filter of that size returned 10.00 rows at 0.643 recall.</p>
+<table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Mode</th>
+<th>Rows</th>
+<th>Recall</th>
+<th>Buffers, mean (median)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Query’s own cluster</td>
+<td>off</td>
+<td>9.35</td>
+<td>0.870</td>
+<td>895 (796)</td>
+</tr>
+<tr>
+<td>Query’s own cluster</td>
+<td>default</td>
+<td>9.45</td>
+<td>0.870</td>
+<td>3,882 (796.5)</td>
+</tr>
+<tr>
+<td>Farthest cluster</td>
+<td>off</td>
+<td>0.00</td>
+<td>0.000</td>
+<td>923 (826)</td>
+</tr>
+<tr>
+<td>Farthest cluster</td>
+<td>default</td>
+<td>3.89</td>
+<td>0.017</td>
+<td>42,606 (42,719)</td>
+</tr>
+</tbody>
+</table>
+<p>Exact search averaged 974 and 988 buffers, yet the planner chose HNSW for both filters despite a B-tree on the cluster column. These short results needed no forced plan.</p>
+<p>Palika’s <a href="https://github.com/OmkarPalika/pgvector-filtered-recall">benchmark</a> reported this failure earlier, on 0.8.6: with a correlated filter and a query far from the matching rows, the planner picked HNSW at 0.2% selectivity and got no rows. <a href="https://arxiv.org/html/2603.23710">Lu et al.</a> found throughput 89% lower with negatively than with positively correlated filters, at 1% selectivity on 5 million OpenAI embeddings and pgvector 0.8.0.</p>
+<h2 id="a-partial-index-did-the-least-work-at-10-and-1">A partial index did the least work at 10% and 1%</h2>
+<p>I built partial HNSW indexes on the same predicates. The planner chose them unforced, and every query returned 10 rows.</p>
+<table>
+<thead>
+<tr>
+<th>Selectivity</th>
+<th>Partial: buffers</th>
+<th>Partial: recall</th>
+<th>Default: buffers</th>
+<th>Default: recall</th>
+<th>Exact: buffers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10%</td>
+<td>394 / 959</td>
+<td>1.000 / 0.988</td>
+<td>1,964 / 2,837</td>
+<td>0.873 / 0.948</td>
+<td>11,147</td>
+</tr>
+<tr>
+<td>1%</td>
+<td>788 / 645</td>
+<td>0.999 / 0.997</td>
+<td>7,499 / 14,626</td>
+<td>0.835 / 0.991</td>
+<td>1,877</td>
+</tr>
+</tbody>
+</table>
+<p>Each predicate needs its own index: 16 MB at 10% and about 1.6 MB at 1%, next to 159 MB for the full one.</p>
+<h2 id="what-these-tests-dont-show">What these tests don’t show</h2>
+<ul>
+<li><strong>Why recall differs.</strong> The datasets differ in both clustering and intrinsic dimension, so I can’t say which one causes the gap. Real embeddings may behave like neither.</li>
+<li><strong>How far off the wrong rows are.</strong> Recall counts a near-tie as a full miss. Near-ties are likely in the clustered data, but I didn’t measure them.</li>
+<li><strong>Disk reads.</strong> Buffer counts include repeats, and the cache was warm.</li>
+<li><strong>Other sizes and settings.</strong> The 20,000 limit is 10% of this table. I didn’t vary dimensions, <code>m</code>, <code>ef_search</code> or <code>random_page_cost</code>, or test cosine distance, IVFFlat or concurrency.</li>
+</ul>
+<h2 id="checklist-for-the-upgrade">Checklist for the upgrade</h2>
+<ol>
+<li>Check whether <code>hnsw.iterative_scan</code> is already overridden. To get the old behaviour back while you test, set it to <code>off</code> for the session or with <code>ALTER DATABASE ... SET</code>, and expect short results again.</li>
+<li>For filters unrelated to distance, check row counts from about twice <code>LIMIT / 20,000</code> down (0.1% for <code>LIMIT 10</code>), assuming default limits and <code>work_mem</code>. Check recall well above that.</li>
+<li>If the filter may correlate with the embedding (category, tenant, language), ignore that threshold and test real pairs of query and filter.</li>
+<li>For selective filters, index the filter column and compare the two plans below. Keep the <code>+ 0</code> form only where exact search wins.</li>
+<li>For a few fixed filter values, try partial HNSW indexes.</li>
+<li>If strict recall is too low, test <code>relaxed_order</code>. Its output can be slightly out of order, and on Postgres 17 and later a materialized CTE needs <a href="https://github.com/pgvector/pgvector/issues/862"><code>ORDER BY distance + 0</code></a> outside it to force the sort.</li>
+<li>Raise <code>hnsw.max_scan_tuples</code> and <code>hnsw.scan_mem_multiplier</code> together.</li>
+<li>Test queries that filter on a distance threshold. The README warns that these can regress, and I didn’t measure them.</li>
+</ol>
+<p>For step 4, put in your own table, filter and query vector:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">-- The planner's choice</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">explain (analyze, buffers, timing </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">off</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">select</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> items </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">where</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> u </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 1000</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">order by</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> v </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&lt;-&gt;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '[...]'</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> limit</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">-- Exact search</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">explain (analyze, buffers, timing </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">off</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">select</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> items </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">where</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> u </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 1000</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">order by</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (v </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&lt;-&gt;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '[...]'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> limit</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span></code></pre>
+<p>Then run both without <code>explain</code>. The share of the exact ids that the first query also returns is its recall.</p>
+<h2 id="references">References</h2>
+<ol>
+<li><a href="https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md">pgvector changelog</a>. pgvector, section 1.0.0, 2026-12-08.</li>
+<li><a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/README.md">pgvector README</a>. pgvector, v1.0.0.</li>
+<li><a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/src/hnsw.c"><code>src/hnsw.c</code></a>. pgvector, v1.0.0.</li>
+<li><a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/src/hnswscan.c"><code>src/hnswscan.c</code></a>. pgvector, v1.0.0.</li>
+<li><a href="https://raw.githubusercontent.com/pgvector/pgvector/v1.0.0/test/t/043_hnsw_iterative_scan.pl"><code>test/t/043_hnsw_iterative_scan.pl</code></a>. pgvector, v1.0.0.</li>
+<li><a href="https://github.com/pgvector/pgvector/issues/678">Issue #678, on the design of iterative scans</a>. pgvector on GitHub, 2024.</li>
+<li><a href="https://github.com/pgvector/pgvector/issues/1071">Issue #1071, on cost estimates and scan mode</a>. pgvector on GitHub, 2026.</li>
+<li><a href="https://github.com/pgvector/pgvector/issues/862">Issue #862, on relaxed order and sorting</a>. pgvector on GitHub, opened on pgvector 0.8.0.</li>
+<li><a href="https://arxiv.org/html/2603.23710">arXiv 2603.23710, on filtered vector search</a>. Lu et al., Proc. ACM Manag. Data 4(3), v1, 2026.</li>
+<li><a href="https://arxiv.org/html/2602.11443v1">Filtered Approximate Nearest Neighbor Search in Vector Databases: System Design and Performance Analysis</a>. Amanbayev et al., arXiv 2602.11443, v1, 2026.</li>
+<li><a href="https://github.com/OmkarPalika/pgvector-filtered-recall">pgvector-filtered-recall</a>. Omkar Palika, benchmark on pgvector 0.8.6 and PostgreSQL 17.</li>
+<li><a href="https://jaesolshin.com/posts/pgvector-1-0-pg-vectorsearch-0-3/">Measurements of pgvector 1.0</a>. Jaesol Shin, 2026-12-17.</li>
+<li><a href="https://dev.to/ahsanfarooq210/hybrid-search-and-reranking-for-rag-find-the-half-that-does-nothing-4dpj">Article on hybrid search and reranking, with pgvector 1.0 recall tests</a>. Ahsan Farooq, DEV, 2026-12-31.</li>
+<li><a href="https://dev.to/ji_ai/pgvector-hnsw-filtering-returned-0-rows-for-52-of-my-400-queries-ghp">Post on pgvector HNSW filtering that returns no rows</a>. ji_ai, DEV, 2026-10-29.</li>
+</ol>
+<footer data-astro-cid-lyyfm76h><ul class="stack tags" aria-label="Tags" data-astro-cid-agedu77k><li data-astro-cid-agedu77k><a href="/writing/tag/pgvector/" data-astro-cid-agedu77k>pgvector</a></li><li data-astro-cid-agedu77k><a href="/writing/tag/hnsw/" data-astro-cid-agedu77k>HNSW</a></li><li data-astro-cid-agedu77k><a href="/writing/tag/vector/" data-astro-cid-agedu77k>Vector</a></li><li data-astro-cid-agedu77k><a href="/writing/tag/query-planning/" data-astro-cid-agedu77k>Query planning</a></li><li data-astro-cid-agedu77k><a href="/writing/tag/postgresql/" data-astro-cid-agedu77k>PostgreSQL</a></li></ul></footer></div></article></main><footer id="contact" data-astro-cid-hkbrpulz><div class="wrap" data-astro-cid-hkbrpulz><h2 data-astro-cid-hkbrpulz>Working on a hard database or platform problem?</h2><p class="actions" data-astro-cid-hkbrpulz><a class="button" href="mailto:shaharukshaikh.18@gmail.com" data-astro-cid-hkbrpulz>shaharukshaikh.18@gmail.com</a><a href="https://www.linkedin.com/in/shaharuk-shaikh-126b93116/" data-astro-cid-hkbrpulz>LinkedIn</a><a href="https://github.com/shaharuksrc" data-astro-cid-hkbrpulz>GitHub</a></p></div></footer><script type="module">var e=document.querySelector(`#theme`),t=document.documentElement,n=()=>t.dataset.theme!==`light`,r=()=>{e.textContent=n()?`Light`:`Dark`,e.setAttribute(`aria-label`,`Switch to ${n()?`light`:`dark`} theme`)};e.addEventListener(`click`,()=>{t.dataset.theme=n()?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}r()}),r();var i=[...document.querySelectorAll(`nav a:not(.button)`)],a=new IntersectionObserver(e=>{for(let t of e){let e=i.find(e=>(e.dataset.section??e.hash.slice(1))===t.target.id);t.isIntersecting?e?.setAttribute(`aria-current`,`true`):e?.removeAttribute(`aria-current`)}},{rootMargin:`-45% 0px -54% 0px`});document.querySelectorAll(`main > section[id]`).forEach(e=>a.observe(e));</script></body></html>
